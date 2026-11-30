@@ -33,10 +33,10 @@ for (const v of vw) { const c = V[v]; await pg.evaluate((c, O) => { window.__rw.
 // fps (SwiftShader: relative only)
 res.fps = await pg.evaluate(async () => { let n = 0; const t0 = performance.now(); await new Promise(r => { const f = () => { n++; if (performance.now() - t0 < 4000) requestAnimationFrame(f); else r(); }; requestAnimationFrame(f); }); return +(n / ((performance.now() - t0) / 1000)).toFixed(2); });
 res.gfx = await pg.evaluate(() => window.__rw.gfx ? window.__rw.gfx.stats() : null);
-if (show) { // light-show frames: intro (red) -> build -> drop (white snap) -> groove
-  const c = V.nave; await pg.evaluate((c, O) => { window.__rw.camOverride = [c[0] + O, c[1], c[2], c[3] + O, c[4], c[5]]; }, c, O);
-  const seq = [['intro', 4], ['build', 4], ['drop', 6], ['groove', 4]]; let k = 0;
-  for (const [cue, n] of seq) { await pg.evaluate((q) => window.__rw.gfx.cue(q), cue); for (let i = 0; i < n; i++) { await sleep(350); const s = await pg.evaluate(() => window.__rw.gfx.stats()); await pg.screenshot({ path: `${OUT}/show/${tag}_${String(k++).padStart(3, '0')}_${s.section}.png`.replace('/show/', (fs.mkdirSync(OUT + '/show', { recursive: true }), '/show/')) }); } }
+if (show) { // light-show frames from the hero (crowd) view: intro (red) -> build (red) -> DROP (white cut + CO2 + strobes) -> groove
+  const c = V[process.env.SHOWV || 'hero']; await pg.evaluate((c, O) => { window.__rw.camOverride = [c[0] + O, c[1], c[2], c[3] + O, c[4], c[5]]; }, c, O);
+  const seq = [['intro', 3], ['build', 4], ['drop', 7], ['groove', 3]]; let k = 0;
+  for (const [cue, n] of seq) { await pg.evaluate((q) => window.__rw.gfx.cue(q), cue); await sleep(k === 0 ? 1500 : 0); for (let i = 0; i < n; i++) { await sleep(350); const s = await pg.evaluate(() => window.__rw.gfx.stats()); await pg.screenshot({ path: `${OUT}/show/${tag}_${String(k++).padStart(3, '0')}_${s.section}.png`.replace('/show/', (fs.mkdirSync(OUT + '/show', { recursive: true }), '/show/')) }); } }
 }
 // exit + re-enter (LITE disposes): leak check
 await pg.evaluate(() => window.__rw.exitTemple()); await sleep(3000); res.heapAfterExitMB = await heap();

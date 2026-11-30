@@ -191,7 +191,7 @@ export function buildTempleNext(scene, { glow, low = false, makeDancer, bakeCrow
     ps.particleTexture = puff; ps.emitter = new Vector3(x, PZ + 0.65, 37.55).add(OFF); ps.minEmitBox = new Vector3(-0.03, 0, -0.03); ps.maxEmitBox = new Vector3(0.03, 0, 0.03);
     ps.direction1 = new Vector3(-0.08, 1, -0.12); ps.direction2 = new Vector3(0.08, 1, 0.02); ps.minEmitPower = 10; ps.maxEmitPower = 15; ps.gravity = new Vector3(0, -1.5, 0);
     ps.minLifeTime = 1.2; ps.maxLifeTime = 2.2; ps.minSize = 0.25; ps.maxSize = 0.5; ps.addSizeGradient(0, 0.25, 0.4); ps.addSizeGradient(0.25, 1.2, 1.6); ps.addSizeGradient(1, 3.2, 4.2);
-    ps.addVelocityGradient(0, 1); ps.addVelocityGradient(0.3, 0.18); ps.addVelocityGradient(1, 0.02); ps.addColorGradient(0, new Color4(1, 1, 1, 0.95)); ps.addColorGradient(0.5, new Color4(1, 1, 1, 0.55)); ps.addColorGradient(1, new Color4(1, 1, 1, 0));
+    ps.addVelocityGradient(0, 1); ps.addVelocityGradient(0.3, 0.18); ps.addVelocityGradient(1, 0.02); ps.addColorGradient(0, new Color4(1, 1, 1, 0.6)); ps.addColorGradient(0.5, new Color4(1, 1, 1, 0.26)); ps.addColorGradient(1, new Color4(1, 1, 1, 0));
     ps.minAngularSpeed = -1; ps.maxAngularSpeed = 1; ps.blendMode = ParticleSystem.BLENDMODE_STANDARD; ps.emitRate = 0; ps.updateSpeed = 1 / 60; ps.isLocal = false; ps.renderingGroupId = 0; return ps; });
 
   // ---- lights ----
@@ -379,9 +379,10 @@ export function updateNext(T, scene, t, dt) {
   // the burst reads on every tier, at any frame rate, in a single still frame, at no extra draw call)
   if (S.co2) { X.co2Until = now + 1.4; X.co2T0 = now; } const co2On = now < X.co2Until;
   { const age = X.co2T0 ? now - X.co2T0 : 99; const grow = Math.min(1, age / 0.3), env = age < 1.4 ? 1 : Math.max(0, 1 - (age - 1.4) / 1.2);
-    const wv = S.white ? [1, 1, 1] : [0.6 + C[0] * 0.4, 0.6 * 0.55 + C[1] * 0.4, 0.6 * 0.55 + C[2] * 0.4]; const cg = (X.lite ? 1.5 : 2.2) * env * (0.85 + 0.15 * k);
+    const wv = S.white ? [1, 1, 1] : [0.6 + C[0] * 0.4, 0.6 * 0.55 + C[1] * 0.4, 0.6 * 0.55 + C[2] * 0.4]; const cg = (X.lite ? 0.8 : 0.95) * env * (0.85 + 0.15 * k); // (brighter blew out to flat white blocks under bloom / the LITE grade)
     X.co2X.forEach((x, j) => { const ii = X.MH.length + j; vt.set(x, PZ + 0.62, 37.55); vp.set(x > 0 ? -0.05 : 0.05, 1, -0.1).normalize(); const L = 0.6 + 6.4 * grow * (1 + 0.15 * (1 - env));
-      beamXf(X.beams._mat, ii, vt, vp, env > 0 ? L : 0.01, env > 0 ? 0.22 + L * 0.1 : 0.001); X.beams._col.set([wv[0] * cg, wv[1] * cg, wv[2] * cg, 1], ii * 4); });
+      beamXf(X.beams._mat, ii, vt, vp, env > 0 ? L : 0.01, env > 0 ? 0.18 + L * 0.085 : 0.001); X.beams._col.set([wv[0] * cg, wv[1] * cg, wv[2] * cg, 1], ii * 4); });
     X.beams.flush(); }
-  for (const ps of X.co2) { ps.emitRate = co2On ? ps.getCapacity() / 1.1 : 0; const w = S.white ? [0.95, 0.96, 1] : [1, 0.55, 0.55]; ps.color1 = new Color4(w[0], w[1], w[2], 1); ps.color2 = ps.color1; }
+  // puffs are grey-white: the vapour column carries the brightness, puffs add texture without blowing out under bloom
+  for (const ps of X.co2) { ps.emitRate = co2On ? ps.getCapacity() / 1.1 : 0; const w = S.white ? [0.62, 0.63, 0.66] : [0.66, 0.36, 0.36]; ps.color1 = new Color4(w[0], w[1], w[2], 1); ps.color2 = ps.color1; }
 }
