@@ -33,9 +33,19 @@ for s in sys.argv[1:]:
     W2,H2=2160,2880
     r2=warp(rgbf4,f,tx,ty,W2,H2)
     a2=finish_alpha(warp(a4,f,tx,ty,W2,H2,cv2.INTER_LINEAR))
-    Ls=ndi.gaussian_filter(L4,1.2)
+    # grow the lower mask outward (not into the tee) so jeans edge AA pixels don't leak into the upper layer
+    grow=ndi.binary_dilation(L4>0.5,iterations=4)&~ndi.binary_dilation(~(L4>0.5)&(M4),iterations=0)
+    hemrow=np.load(f'{s}_hem4x.npy')
+    yy4=np.arange(L4.shape[0])[:,None]
+    grow&=yy4>hemrow[None,:]+2
+    Ls=ndi.gaussian_filter(np.maximum(L4,grow.astype(np.float32)),1.2)
     l2=finish_alpha(warp(Ls,f,tx,ty,W2,H2,cv2.INTER_LINEAR))
-    up_a=a2*(1-l2)
+    Lb4=np.maximum(L4,grow.astype(np.float32))>0.5
+    U4=M4&~Lb4
+    U4=ndi.binary_opening(U4,iterations=1)
+    lab_,n_=ndi.label(U4); sz_=ndi.sum(U4,lab_,range(1,n_+1)); U4=np.isin(lab_,np.nonzero(np.array(sz_)>3000)[0]+1)
+    u2=finish_alpha(warp(ndi.gaussian_filter(U4.astype(np.float32),1.2),f,tx,ty,W2,H2,cv2.INTER_LINEAR))
+    up_a=np.minimum(a2,u2)
     lo_a=a2*l2
     # extend lower upward under the tee by 40px(2x) with nearest fill (hidden in starter)
     Lb=lo_a>0.5; ys,xs=np.nonzero(Lb); ytop=ys.min()

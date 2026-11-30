@@ -26,11 +26,19 @@ for s in sys.argv[1:]:
     # columns of torso: longest contiguous run
     runs=np.split(xv,np.nonzero(np.diff(xv)>3)[0]+1); run=max(runs,key=len)
     hs=np.interp(np.arange(W),xv,hv); hs=ndi.gaussian_filter1d(hs,6)
+    # snap to the tee's dark hem line (local luminance minimum just above where denim turns blue)
+    lums=ndi.gaussian_filter(lum,(1.5,3))
+    hm=hs.copy()
+    for x in run:
+        y1_=int(hs[x])-3; y0_=y1_-60
+        hm[x]=y0_+int(np.argmin(lums[y0_:y1_,x]))+3
+    hm=np.interp(np.arange(W),run,ndi.median_filter(hm[run],15)); hs=ndi.gaussian_filter1d(hm,4)
     print(s,'hem run',run[0],run[-1],'hem y range',hs[run].min(),hs[run].max())
     yy=np.arange(H)[:,None]
     below=yy>hs[None,:]
     # legs: everything in M below the hem that is not skin-connected (hands)
-    L=M&below&~skin
+    skd=ndi.binary_dilation(skin&below,iterations=4)
+    L=M&below&~skd
     # hands region: skin components below hem -> exclude, and anything lateral of torso run above crotch
     lab,n=ndi.label(L); sz=ndi.sum(L,lab,range(1,n+1)); L=lab==(np.argmax(sz)+1)
     L=ndi.binary_opening(L,iterations=2); L=ndi.binary_fill_holes(L)
@@ -39,7 +47,9 @@ for s in sys.argv[1:]:
     xa,xb=run[0]-6,run[-1]+6
     side=np.zeros_like(L); side[:, :xa]=True; side[:, xb:]=True
     knee=int(top+0.80*(bot-top))
-    L&=~(side&(yy<knee))
+    # re-grow into the hand-adjacent band only where pixels are clearly denim (blue), not skin
+    L|=ndi.binary_dilation(L,iterations=10)&M&below&~skd
+    L=ndi.binary_fill_holes(L)
     Image.fromarray((L*255).astype(np.uint8)).save(f'{s}_lower4x.png')
     np.save(f'{s}_hem4x.npy',hs)
     v=(rgb*255).astype(np.uint8).copy(); e=L^ndi.binary_erosion(L,iterations=2); v[e]=[255,0,255]
