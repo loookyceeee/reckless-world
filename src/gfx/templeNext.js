@@ -165,12 +165,13 @@ export function buildTempleNext(scene, { glow, low = false, makeDancer, bakeCrow
     for (const m of clones.floor || []) m.receiveShadows = true; for (const m of clones.deck || []) m.receiveShadows = true; } catch (e) { console.warn('gfx shadows', e); shadow = null; }
 
   // ---- crowd + dancers (unchanged from temple.js) ----
-  const crowdN = low ? 80 : 150; const crowd = [];
+  const QX = new URLSearchParams(location.search); const crowdN = QX.has('gfxcrowd') ? +QX.get('gfxcrowd') : low ? 80 : 150; const crowd = [];
   for (let i = 0; i < crowdN; i++) { let x, z; do { x = (R() - 0.5) * 2 * (AW - 0.6); z = 10.5 + Math.pow(R(), 0.6) * 23; } while (Math.abs(Math.abs(x) - NW) < 0.8 && (z % 6 < 0.8 || z % 6 > 5.2));
     crowd.push({ x, z, ph: R() * 4, sp: 0.8 + R() * 0.4, up: R(), yaw: (R() - 0.5) * 0.7, s: 0.9 + R() * 0.18, v: Math.floor(R() * 6) }); }
   const CV = bakeCrowd ? bakeCrowd() : null; const cMeshes = [];
   if (CV) for (const it of CV.list) for (const m of [it.body, it.head, it.far]) { if (!m) continue; m.parent = root; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; m._buf = new Float32Array(crowdN * 16); m.thinInstanceSetBuffer('matrix', m._buf, 16, false); m.thinInstanceCount = 0; cMeshes.push(m); }
-  const dancers = []; if (makeDancer) for (let i = 0; i < (low ? 3 : 6); i++) { const av = makeDancer(i); av.root.parent = root; av.root.position.set(-3.6 + i * 1.45, 0, 32.6 - (i % 2) * 1.2); av.root.rotation.y = (R() - 0.5) * 0.6; dancers.push(av); }
+  // LITE: 1 skinned dancer (each costs ~3.3 MB heap; 3 put the app Temple at the 175 MB gate) - the baked crowd fills the floor
+  const dancers = []; if (makeDancer) for (let i = 0; i < (QX.has('gfxdancers') ? +QX.get('gfxdancers') : lite ? 1 : low ? 3 : 6); i++) { const av = makeDancer(i); av.root.parent = root; av.root.position.set(-3.6 + i * 1.45, 0, 32.6 - (i % 2) * 1.2); av.root.rotation.y = (R() - 0.5) * 0.6; dancers.push(av); }
   if (shadow) for (const d of dancers) d.root.getChildMeshes().forEach(m => shadow.addShadowCaster(m, false));
 
   const glassEast = (clones.east || []).find(m => m._mn === 'glass_east');
