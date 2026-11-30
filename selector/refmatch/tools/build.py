@@ -167,6 +167,33 @@ for s in sys.argv[1:]:
             ops[c['cut']-20:]=np.maximum(ops[c['cut']-20:],0)
             rXr=necktone(recol(rX,aX)*(~G)[...,None]+rX*G[...,None],aX*(~G))*(~G)[...,None]+rX*G[...,None]
             # opening keeps its old pixels only where the new head doesn't reach
+            if s=='female':
+                # rebuild the opening: old face/jaw pixels the new head doesn't cover become hood-interior fabric
+                Gf=(G&(aX>0.98)&~op).astype(np.float32); fill=np.zeros_like(rX)
+                acc=np.zeros_like(rX); wacc=np.zeros(aX.shape,np.float32)
+                for sg in (4,10,24,60):
+                    num=np.dstack([ndi.gaussian_filter(rX[...,k]*Gf,sg) for k in range(3)]); den=ndi.gaussian_filter(Gf,sg)
+                    est=num/np.maximum(den[...,None],1e-6); w=(den>1e-3)*(1-wacc)
+                    acc+=est*w[...,None]; wacc+=w
+                fill=acc*0.82
+                # inner shadow on the fabric next to the face
+                hf=ndi.gaussian_filter((head_a>0.5).astype(np.float32),6)
+                fill*=(1-0.35*np.clip(hf*1.6,0,1))[...,None]
+                opf=op.copy(); nkc=ndi.binary_dilation(head_a>0.6,iterations=1)
+                opf[c['cut']-14:]&=~nkc[c['cut']-14:]
+                xsk=(skinw(rX,aX)>0.5); xsk[:c['cut']-8]=False; xsk[:,:c['nx'][0]-12]=False; xsk[:,c['nx'][1]+12:]=False
+                opf&=~xsk
+                opz=ndi.gaussian_filter(opf.astype(np.float32),1.0)
+                opz[c['cut']-14:]*=~nkc[c['cut']-14:]
+                rXr=rXr*(1-opz[...,None])+fill*opz[...,None]
+                nb=(m&(skinw(rX,aX)>0.5)&(aX>0.99))
+                rXr=np.where(nb[...,None],br,rXr)
+                # new head keeps its full silhouette inside the hood frame (hood fabric itself stays on top of the bun)
+                hmask=np.clip(ndi.gaussian_filter(ndi.binary_dilation(op,iterations=10).astype(np.float32),1.0),0,1)
+                hmask[c['cut']-20:]=np.maximum(hmask[c['cut']-20:],0)
+                res=over((rF_head,head_a*hmask),(rXr,aX))
+                Image.fromarray((op*255).astype(np.uint8)).save(f'/tmp/op_{n}')
+                sv(f'{OUT}/{s}/{n}',*res); print(' ',n,'hood opening rebuilt px',int(op.sum())); continue
             res=over((rF_head,head_a*ops),(rXr,aX))
             sv(f'{OUT}/{s}/{n}',*res); print(' ',n,'hood opening px',int(op.sum())); continue
         # recolour this layer's own skin in place (no re-composite over the base, so no stale-skin patches)
