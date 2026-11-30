@@ -158,8 +158,10 @@ async function start() {
       const N = LOW ? 80 : 150; CVo.cap = N; // thin-instance buffers here (not only in the Temple build): a club can now be the first venue entered
       for (const it of CVo.list) for (const m of [it.body, it.head, it.far]) { if (!m) continue; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; m._buf = new Float32Array(N * 16); m.thinInstanceSetBuffer('matrix', m._buf, 16, false); m.thinInstanceCount = 0; } } return CVo; };
   const CROWD = { max: 999, far: 13 }; // set by setTier, copied to each venue when it is built
+  // GFX NEXT (overhaul branch): only with ?gfx=next - loaded on demand, so the default bundle and behaviour are unchanged
+  let GFX = null; if (Q.get('gfx') === 'next') try { GFX = await (await import('./gfx/index.js')).initGfx({ scene, engine, pipe, glow, cam, LITE, isTouch, getTier: () => Q.get('q') || (LITE ? 'low' : isTouch ? 'med' : 'high'), clock: () => (typeof AU !== 'undefined' && AU && AU.clock ? AU.clock() : null) }); } catch (e) { console.warn('gfx next', e); GFX = null; }
   let TEMPLE = null;
-  const getTemple = () => { if (TEMPLE) return TEMPLE; getCV(); const V = owned(() => buildTempleInterior(scene, { glow, low: LOW, bakeCrowd: () => getCV(), makeDancer: (i) => { const a = createAvatar(scene, { name: 'dancer' + i, outfit: ['skate', 'stan', 'stanfull', 'stanfull', 'skate', 'stan'][i], decals: true, lod: 0.5 }); return a; } }));
+  const getTemple = () => { if (TEMPLE) return TEMPLE; getCV(); const V = owned(() => buildTempleInterior(scene, { glow, low: LOW, gfx: GFX, bakeCrowd: () => getCV(), makeDancer: (i) => { const a = createAvatar(scene, { name: 'dancer' + i, outfit: ['skate', 'stan', 'stanfull', 'stanfull', 'skate', 'stan'][i], decals: true, lod: 0.5 }); return a; } }));
     V.cam = cam; V.name = 'THE TEMPLE'; V.sub = '8 CARLISLE CIRCUS'; V.exitLabel = 'CARLISLE CIRCUS'; V.root.setEnabled(false);
     const tGrid = new SegGrid(8); for (const s of V.segs) tGrid.add(s[0], s[1], s[2], s[3], 99); V.grid = tGrid;
     V.bars = [{ x: INTERIOR_ORIGIN.x + 6.3, z: INTERIOR_ORIGIN.z + 6.5, face: Math.PI / 2 }];
@@ -361,7 +363,7 @@ async function start() {
     app.inside = true; city.root.setEnabled(false); carSrc(false); SKY.sky.setEnabled(false); FL.setEnabled(false); WET.setEnabled(false); traffic.cars.forEach(c => c.node.setEnabled(false)); traffic.parked.forEach(c => c.node.setEnabled(false)); traffic.peds.forEach(p => p.av.root.setEnabled(false));
     T = V; DOOR = door; { const CV = getCV(); for (const it of CV.list) for (const m of [it.body, it.head, it.far]) if (m) { m.parent = V.root; m.thinInstanceCount = 0; } }
     cityLights.forEach(l => l.setEnabled(false)); Object.values(T.lights).forEach(l => l.setEnabled(true)); T.root.setEnabled(true); if (glow) glow.intensity = 0.55; if (pipe) pipe.imageProcessing.exposure = T.club ? 1.7 : 2.0;
-    setMode(Q.get('lights') === 'day' ? 'day' : 'rave'); hud.interior(true, T.mode);
+    setMode(Q.get('lights') === 'day' ? 'day' : 'rave'); hud.interior(true, T.mode); if (GFX && T.gfxNext) GFX.enter(T);
     P.x = T.spawn.x; P.z = T.spawn.z; P.heading = 0; C.yaw = 0; C.pitch = 0.16; C.dist = 4.6; C.curDist = 4.6;
     EV.raveEnter(T.club ? T.name : 'The Temple'); hud.toast(T.name + ' · ' + (T.club ? T.sub : 'CARLISLE CIRCUS'));
   });
@@ -373,7 +375,7 @@ async function start() {
     scene.clearColor = NIGHT; scene.fogDensity = 0.0028; scene.fogColor = new Color3(0.1, 0.105, 0.17); hud.interior(false);
     const d = DOOR || { x: ext.doorPos.x - Math.sin(ext.yaw) * 2.5, z: ext.doorPos.z - Math.cos(ext.yaw) * 2.5, heading: ext.yaw + Math.PI };
     P.x = d.x; P.z = d.z; P.heading = d.heading; C.yaw = P.heading; C.pitch = 0.18; C.dist = 4.2;
-    const was = T; T = null;
+    const was = T; T = null; if (GFX && was && was.gfxNext) GFX.exit(was);
     if (LITE && !Q.has('keepvenue')) { // free the interior + crowd; rebuilt on the next entry
       if (CVo) { for (const it of CVo.list) for (const m of [it.body, it.head, it.far]) if (m) m.parent = null; disposeOwned(CVo); CVo = null; }
       disposeOwned(was); if (was === TEMPLE) TEMPLE = null; else for (const k in CLUBS) if (CLUBS[k] === was) delete CLUBS[k]; }
@@ -589,6 +591,7 @@ async function start() {
     crewLook: () => CR.composeLook(CREW.base, CREW.fit),
     crew: () => CREW.account ? { rank: 'CREW LEVEL ' + CR.playerLevel(CREW.xp), line: 'Signed in. Your crew rank unlocks wardrobe pieces.' } : { rank: 'SIGNED OUT', line: 'Sign in with your crew email to wear unlocked pieces.' },
     onAct: (a) => { if (a === 'lights') { app.key('l'); return true; } return false; },
+    flash: GFX ? GFX.flash : null,
     sens: { get: () => SENS, set: (v) => { SENS = v; localStorage.setItem('rw.sens', String(v)); } },
     setDest: setDestP, onUnread: (n) => { const b = document.getElementById('tPhoneN'); if (b) { b.textContent = n || ''; b.classList.toggle('on', n > 0); } } });
   app.wheel = createWheel({ root: uiRoot, run: (id) => {
