@@ -25,7 +25,7 @@ def over(top,bot):
 def skinw(rgb,a):
     r,g,b=rgb[...,0],rgb[...,1],rgb[...,2]
     return sstep(r-b,0.02,0.07)*sstep(r,0.2,0.32)*(a>0)
-for s in sys.argv[1:]:
+for s in (sys.argv[1:] if __name__=='__main__' else []):
     c=CFG[s]; xf=json.load(open(f'{s}_xf.json')); f,tx,ty=xf['f'],xf['tx'],xf['ty']
     rgb4,rgbf4,a4,M4=load_ref(s)
     L4=(np.array(Image.open(f'{s}_lower4x.png'))>0).astype(np.float32)
