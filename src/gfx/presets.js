@@ -1,7 +1,7 @@
 // GFX NEXT quality presets (docs: overhaul/AUDIT_AND_PLAN.md §3c). Only used when the game runs with ?gfx=next.
 // lite = iPhone app / iOS / safe (memory-capped), then low / med / high / ultra. ?gfxq=<tier> pins one for QA.
 export const GFX_TIERS = {
-  lite:  { tex: 'lite', beams: 8,  side: 0, lasers: 4,  haze: 6,  co2: 140, spots: 2, shadows: false, ssr: false, vls: false, depthFade: false, bloom: null, ssao: false, flares: true, maxLights: 4 },
+  lite:  { tex: 'lite', beams: 12, side: 4, lasers: 6,  haze: 8,  co2: 140, spots: 2, shadows: false, ssr: false, vls: false, depthFade: false, bloom: null, ssao: false, flares: true, maxLights: 4 },
   low:   { tex: 'med',  beams: 10, side: 4, lasers: 6,  haze: 8,  co2: 220, spots: 2, shadows: false, ssr: false, vls: false, depthFade: false, bloom: { th: 0.62, w: 0.45, k: 32, s: 0.5 }, ssao: false, flares: true, maxLights: 5 },
   med:   { tex: 'med',  beams: 12, side: 6, lasers: 8,  haze: 12, co2: 360, spots: 3, shadows: false, ssr: false, vls: { r: 0.25, n: 40 }, depthFade: false, bloom: { th: 0.55, w: 0.55, k: 48, s: 0.5 }, ssao: false, flares: true, maxLights: 6 },
   high:  { tex: 'high', beams: 14, side: 6, lasers: 10, haze: 16, co2: 600, spots: 4, shadows: true,  ssr: true,  vls: { r: 0.5, n: 64 },  depthFade: false,  bloom: { th: 0.5, w: 0.65, k: 64, s: 0.5 }, ssao: true, flares: true, maxLights: 7 },

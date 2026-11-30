@@ -20,7 +20,7 @@ export function createCues() {
     cue(name) { // 'intro' | 'build' | 'drop' | 'groove' | 'red' | 'white' | 'co2'
       if (name === 'co2') { co2Manual = true; return; }
       const sec = name === 'red' ? 'intro' : name === 'white' ? 'drop' : name; const s = SECTIONS.find(x => x.name === sec); if (!s) return;
-      force = { sec: s, at: null };
+      force = { sec: s, at: null }; if (sec === 'drop') co2Manual = true; // a forced drop fires the jets on the cut, like a desk GO
     },
     update(beat, now) {
       S.reduced = FLASH.reduced;
@@ -32,7 +32,7 @@ export function createCues() {
       S.barStart = bar !== prevBar; prevBar = bar;
       let white = 0, intensity = 0.7, strobe = 0, lasers = 0, spread = 0.3, tilt = 0.25, speed = 0.35, haze = 0.9, pattern = 0;
       if (sec.name === 'intro') { white = 0; intensity = 0.55 + 0.25 * kick; speed = 0.25; spread = 0.25 + 0.1 * Math.sin(beat * 0.1); tilt = 0.2; pattern = 0; }
-      else if (sec.name === 'build') { const u = (inSec + (beat % 4) / 4) / 8; white = (inSec >= 6 && Math.floor(beat) % 2) ? 1 : 0; intensity = 0.55 + 0.45 * u + 0.2 * kick; speed = 0.35 + u * 0.9;
+      else if (sec.name === 'build') { const u = (inSec + (beat % 4) / 4) / 8; white = 0; // build stays RED to the last beat: the drop is a clean red -> white cut intensity = 0.55 + 0.45 * u + 0.2 * kick; speed = 0.35 + u * 0.9;
         spread = 0.25 + u * 0.6; tilt = 0.2 + u * 0.7; pattern = 1; if (inSec >= 6) strobe = 1; lasers = u > 0.5 ? 0.5 : 0; }
       else if (sec.name === 'drop') { white = 1; intensity = 1.0 + 0.35 * kick; speed = 1.2; spread = 1.0; tilt = 0.55 + 0.25 * Math.sin(beat * Math.PI / 2); pattern = 2; strobe = inSec < 2 || inSec >= 6 ? 1 : 0; lasers = 1; haze = 1.15; }
       else { white = lb % 2 ? 1 : 0; intensity = 0.85 + 0.3 * kick; speed = 0.8; spread = 0.75; tilt = 0.45; pattern = 3; lasers = 0.8; }
