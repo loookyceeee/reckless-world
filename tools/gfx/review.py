@@ -10,10 +10,13 @@ def lab(im, t):
 def fit(p, w):
     im = Image.open(p).convert('RGB'); return im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
 for tier, w in (('desktop_high', 640), ('phone_lite', 300)):
-    views = ['nave', 'stage', 'side', 'roof']; rows = []
+    views = ['nave', 'stage', 'side', 'roof', 'hero']; rows = []
     for v in views:
         b, a = f'{R}/before_{tier}_{v}.png', f'{R}/after_{tier}_{v}.png'
-        if os.path.exists(b) and os.path.exists(a): rows.append((lab(fit(b, w), f'BEFORE {v}'), lab(fit(a, w), f'AFTER {v}')))
+        if not os.path.exists(a): continue
+        A = lab(fit(a, w), f'AFTER {v}')
+        if os.path.exists(b): rows.append((lab(fit(b, w), f'BEFORE {v}'), A))
+        else: rows.append((lab(Image.new('RGB', A.size, (12, 12, 12)), f'BEFORE {v}: n/a (new view)'), A))
     if rows:
         h = rows[0][0].height; S = Image.new('RGB', (w * len(rows), h * 2), (0, 0, 0))
         for i, (b, a) in enumerate(rows): S.paste(b, (i * w, 0)); S.paste(a, (i * w, h))

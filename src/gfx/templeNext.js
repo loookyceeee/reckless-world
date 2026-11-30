@@ -379,7 +379,7 @@ export function updateNext(T, scene, t, dt) {
   // the burst reads on every tier, at any frame rate, in a single still frame, at no extra draw call)
   if (S.co2) { X.co2Until = now + 1.4; X.co2T0 = now; } const co2On = now < X.co2Until;
   { const age = X.co2T0 ? now - X.co2T0 : 99; const grow = Math.min(1, age / 0.3), env = age < 1.4 ? 1 : Math.max(0, 1 - (age - 1.4) / 1.2);
-    const wv = S.white ? [1, 1, 1] : [0.6 + C[0] * 0.4, 0.6 * 0.55 + C[1] * 0.4, 0.6 * 0.55 + C[2] * 0.4]; const cg = (X.lite ? 0.8 : 0.95) * env * (0.85 + 0.15 * k); // (brighter blew out to flat white blocks under bloom / the LITE grade)
+    const wv = S.white ? [1, 1, 1] : [0.6 + C[0] * 0.4, 0.6 * 0.55 + C[1] * 0.4, 0.6 * 0.55 + C[2] * 0.4]; const cg = (X.lite ? 0.38 : 0.42) * env * (0.85 + 0.15 * k); // (brighter blew out to flat white blocks under bloom / the LITE grade)
     X.co2X.forEach((x, j) => { const ii = X.MH.length + j; vt.set(x, PZ + 0.62, 37.55); vp.set(x > 0 ? -0.05 : 0.05, 1, -0.1).normalize(); const L = 0.6 + 6.4 * grow * (1 + 0.15 * (1 - env));
       beamXf(X.beams._mat, ii, vt, vp, env > 0 ? L : 0.01, env > 0 ? 0.18 + L * 0.085 : 0.001); X.beams._col.set([wv[0] * cg, wv[1] * cg, wv[2] * cg, 1], ii * 4); });
     X.beams.flush(); }
