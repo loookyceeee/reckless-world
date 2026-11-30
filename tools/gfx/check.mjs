@@ -20,7 +20,7 @@ const T0 = Date.now(); await pg.waitForFunction(() => window.__rw.scene.isReady(
   return { meshes: sc.meshes.filter(m => m.isEnabled() && m.isVisible && m.subMeshes && !m.isReady(true)).map(m => m.name + ':' + (m.material && m.material.name)).slice(0, 12), tex: sc.textures.filter(t => t.isReady && !t.isReady()).map(t => t.name).slice(0, 12) }; }))));
 const readyS = (Date.now() - T0) / 1000;
 await sleep(3000);
-await pg.evaluate(() => { window.__rw.noAutoDance = true; const ui = document.querySelectorAll('#hud, .hud, #ui, #phone, .toast, #fsBtn, .storyskip'); ui.forEach(e => e.style.visibility = 'hidden'); });
+await pg.evaluate(() => { window.__rw.noAutoDance = true; const st = document.createElement('style'); st.textContent = 'body *{visibility:hidden !important} canvas#c{visibility:visible !important}'; document.head.appendChild(st); });
 const hIn = await heap();
 const O = 4000; const V = { nave: [2.4, 1.8, 2.2, -0.6, 4.8, 40], stage: [0, 2.6, 26, 0, 4.2, 42], side: [8.3, 2.0, 7, -1.5, 5.5, 32], roof: [0, 1.6, 10, 0, 14.5, 26] };
 const res = { tag, url, readyS, heapOutMB: hOut, heapTempleMB: hIn, views: {} };

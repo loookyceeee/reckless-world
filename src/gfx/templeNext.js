@@ -86,7 +86,7 @@ export function buildTempleNext(scene, { glow, low = false, makeDancer, bakeCrow
   for (const sd of [-1, 1]) { segs.push([sd * AW, 0, sd * AW, LZ]); for (let k = 1; k <= 6; k++) { const x = sd * NW, z = 6 * k; segs.push([x - 0.6, z - 0.6, x + 0.6, z + 0.6], [x - 0.6, z + 0.6, x + 0.6, z - 0.6]); } segs.push([sd * 4.6, LZ, sd * 4.6, CH]); }
   segs.push([-AW, 0, AW, 0]);
   // ---- stage: booth, gear, truss, PA, barriers, LED frames ----
-  place('booth', [M4(0, PZ, 39.4)]);
+  const boothLed = unlit(scene, 'gfx-boothLed', { tex: E.led_frame.emissiveTexture, e: new Color3(0.2, 0.02, 0.03) }); place('booth', [M4(0, PZ, 39.4)], { mat: { mesh_grille: boothLed } }); // booth front = LED pixel scrim (cue-driven)
   place('cdj', [-0.85, -0.45, 0.45, 0.85].map(x => M4(x, PZ + 1.0, 39.45, Math.PI))); place('mixer', [M4(0, PZ + 1.0, 39.45, Math.PI)]);
   const truss = []; const seg = (c, q, len) => { const off = Vector3.TransformCoordinates(new Vector3(0, len / 2, 0), Matrix.Compose(Vector3.One(), q, Vector3.Zero())); return Matrix.Compose(new Vector3(1, len, 1), q, c.subtract(off)); };
   for (const sx of [-1, 1]) for (let k = 0; k < 5; k++) truss.push(seg(new Vector3(sx * TX, PZ + 0.52 + k * 1.04, TZ), Quaternion.Identity(), 1.04));
@@ -135,7 +135,7 @@ export function buildTempleNext(scene, { glow, low = false, makeDancer, bakeCrow
   // ---- light-show meshes ----
   const beamM = beamMaterial(scene, 'gfxBeamM', { core: 1.6, dust: lite ? 0.5 : 0.85, gain: 1, depthTex: preset.depthFade ? 'pending' : null });
   const beams = instanced(coneMesh(scene, 'gfxBeams', lite ? 14 : 22, lite ? 4 : 8, 0.08), nMH); beams.material = beamM; beams.parent = root; fx.push(beams);
-  const nLas = preset.lasers; const laserM = beamMaterial(scene, 'gfxLaserM', { core: 0.9, dust: 0.6, gain: 1, depthTex: preset.depthFade ? 'pending' : null });
+  const nLas = preset.lasers; const laserM = beamMaterial(scene, 'gfxLaserM', { core: 0.9, dust: 0.6, gain: 0.55, depthTex: preset.depthFade ? 'pending' : null });
   const lasB = instanced(coneMesh(scene, 'gfxLasers', 6, 2, 0.35), nLas); lasB.material = laserM; lasB.parent = root; fx.push(lasB);
   const nHaze = preset.haze; const hazeM = hazeMaterial(scene, 'gfxHazeM', noiseTex(scene), preset.depthFade ? 'pending' : null);
   const haze = instanced(quadMesh(scene, 'gfxHaze'), nHaze); haze.material = hazeM; haze.parent = root; fx.push(haze);
@@ -176,7 +176,7 @@ export function buildTempleNext(scene, { glow, low = false, makeDancer, bakeCrow
 
   const glassEast = (clones.east || []).find(m => m._mn === 'glass_east');
   const cues = createCues();
-  const X = { pools, beamM, laserM, hazeM, beams, lasB, haze, flares, MH, mhParts, strobes, lasers, co2, co2Until: 0, spots, up1, up2, key1, key2, shadow, ledFrames, E, lib, cues, dir: MH.map(m => new Vector3(0, m.down ? -1 : 1, -0.3).normalize()), lite, preset, G, glassEast,
+  const X = { boothLed, pools, beamM, laserM, hazeM, beams, lasB, haze, flares, MH, mhParts, strobes, lasers, co2, co2Until: 0, spots, up1, up2, key1, key2, shadow, ledFrames, E, lib, cues, dir: MH.map(m => new Vector3(0, m.down ? -1 : 1, -0.3).normalize()), lite, preset, G, glassEast,
     occluders: ['column', 'arcade', 'arcadeEnd', 'east', 'booth', 'truss'].flatMap(n => clones[n] || []).filter(m => m !== glassEast) };
   const T = {
     root, crowd, segs: segs.map(([a, b, c, d]) => [a + OFF.x, b + OFF.z, c + OFF.x, d + OFF.z]),
@@ -294,10 +294,11 @@ export function updateNext(T, scene, t, dt) {
   X.E.glass_east.emissiveColor.set(S.white ? 0.2 : 0.55 + 0.12 * k, S.white ? 0.21 : 0.012, S.white ? 0.25 : 0.025);
   X.ledFrames.forEach((m, j) => { const chase = S.section === 'drop' ? (Math.floor(beat * 2) % 5 === j ? 1.6 : 0.35) : S.section === 'build' ? 0.3 + 0.7 * ((beat * 0.5 + j * 0.2) % 1) : 0.35 + 0.25 * Math.sin(beat * 0.5 + j);
     m.emissiveColor.set(C[0] * chase * 2.4, C[1] * chase * 2.4, C[2] * chase * 2.4); });
+  { const bl = S.section === 'drop' ? 0.5 + 1.1 * k : S.section === 'build' ? 0.25 + 0.5 * ((beat * 0.25) % 1) : 0.22 + 0.1 * k; const bs = X.lite ? 0.45 : 0.8; X.boothLed.emissiveColor.set(C[0] * bl * bs, C[1] * bl * bs, C[2] * bl * bs); }
   // ---- lights ----
   const Lv = I * (1 + 0.4 * k); X.key1.diffuse.set(C[0], C[1], C[2]); X.key1.intensity = Lv * 2.2; if (X.key2) { X.key2.diffuse.set(C[0], C[1], C[2]); X.key2.intensity = Lv * 2.2; }
   X.up1.diffuse.set(1, 0.03, 0.05); X.up1.intensity = 1.6 + 0.6 * k; if (X.up2) { X.up2.diffuse.set(1, 0.03, 0.05); X.up2.intensity = 1.6 + 0.6 * k; }
-  T.lights.hemi.diffuse.set(0.12 + C[0] * 0.35, 0.12 + C[1] * 0.35, 0.16 + C[2] * 0.35); // cue-tinted spill so the stone reads
+  { const hs = X.lite ? 1.7 : 1; T.lights.hemi.diffuse.set((0.12 + C[0] * 0.35) * hs, (0.12 + C[1] * 0.35) * hs, (0.16 + C[2] * 0.35) * hs); } // cue-tinted spill so the stone reads
   // ---- haze + fog ----
   const cam = scene.activeCamera; if (cam) { const vm = cam.getViewMatrix(); camR.set(vm.m[0], vm.m[4], vm.m[8]); camU.set(vm.m[1], vm.m[5], vm.m[9]); }
   const hz = (X.lite ? 0.07 : 0.05) * S.haze * (0.85 + 0.3 * k);

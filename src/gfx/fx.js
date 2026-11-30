@@ -13,13 +13,17 @@ import '@babylonjs/core/Shaders/ShadersInclude/instancesVertex';
 const BEAM_VS = `precision highp float;
 attribute vec3 position; attribute vec3 normal; attribute vec2 uv; attribute vec4 bcol;
 #include<instancesDeclaration>
-uniform mat4 viewProjection; varying vec3 vP; varying vec3 vN; varying float vT; varying vec4 vC; varying float vZ;
+uniform mat4 viewProjection; varying vec3 vP; varying vec4 vC; varying float vZ; varying vec3 vA; varying vec3 vAx; varying float vR;
 void main(void){
 #include<instancesVertex>
-  vec4 w = finalWorld * vec4(position, 1.0); vP = w.xyz; vN = normalize(mat3(finalWorld) * normal); vT = uv.y; vC = bcol;
+  vec4 w = finalWorld * vec4(position, 1.0); vP = w.xyz; vC = bcol;
+  vA = (finalWorld * vec4(0.0, 0.0, 0.0, 1.0)).xyz; vAx = (finalWorld * vec4(0.0, -1.0, 0.0, 0.0)).xyz; vR = length(finalWorld[0].xyz);
   gl_Position = viewProjection * w; vZ = gl_Position.w; }`;
+// Analytic beam: per pixel, the closest approach of the view ray to the beam axis gives a radial gaussian profile
+// (round, soft, no faceting or flat "paper" look, correct when the camera stands inside a beam), scaled by the chord
+// length through the cone and by 1/radius (a tight beam in haze is brighter than a wide wash). One face per pixel.
 const BEAM_FS = `precision highp float;
-varying vec3 vP; varying vec3 vN; varying float vT; varying vec4 vC; varying float vZ;
+varying vec3 vP; varying vec4 vC; varying float vZ; varying vec3 vA; varying vec3 vAx; varying float vR;
 uniform vec3 camPos; uniform float time; uniform float core; uniform float dust; uniform float gain;
 #ifdef DEPTHFADE
 uniform sampler2D depthTex; uniform vec2 screen; uniform float camFar;
@@ -29,12 +33,17 @@ float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
 void main(void){
-  vec3 V = normalize(camPos - vP); float facing = abs(dot(normalize(vN), V));
-  float edge = pow(facing, core);                                   // bright core, soft silhouette edge
-  float along = pow(1.0 - vT, 1.35) * smoothstep(0.0, 0.035, vT);   // falls off towards the far end
-  float d = mix(1.0, 0.55 + 0.9 * n3(vP * 0.9 + vec3(0.0, -time * 0.35, time * 0.2)), dust); // drifting haze density
-  float floorFade = smoothstep(0.0, 1.6, vP.y);                     // no hard line where the beam meets the flags
-  float a = edge * along * d * floorFade;
+  if (gl_FrontFacing) discard;                                       // shade the far wall of the cone only (inside view works too)
+  float L = length(vAx); vec3 ax = vAx / max(L, 1e-4); vec3 rd = normalize(vP - camPos); vec3 w0 = camPos - vA;
+  float b = dot(rd, ax), dd = dot(rd, w0), e = dot(ax, w0), den = max(1.0 - b * b, 1e-4);
+  float s = max((b * e - dd) / den, 0.0); float u = clamp(e + b * s, 0.0, L);
+  vec3 pr = camPos + rd * s, pa = vA + ax * u; float dist = length(pr - pa); float t = u / max(L, 1e-4);
+  float r = vR * (0.06 + 0.94 * t) + 0.015; float x = dist / r;
+  float prof = exp(-x * x * core * 1.6) * sqrt(max(1.0 - x * x, 0.0));
+  float along = pow(1.0 - t, 0.9) * smoothstep(0.0, 0.03, t);
+  float dens = mix(1.0, 0.5 + 1.0 * n3(pa * 0.9 + vec3(0.0, -time * 0.35, time * 0.2)), dust);
+  float floorFade = smoothstep(0.0, 1.4, pa.y) * smoothstep(0.3, 1.5, s);
+  float a = prof * along * dens * floorFade * clamp(0.32 / r, 0.35, 2.6);
 #ifdef DEPTHFADE
   float sd = texture2D(depthTex, gl_FragCoord.xy / screen).r * camFar; a *= clamp((sd - vZ) / 0.8, 0.0, 1.0);
 #endif
