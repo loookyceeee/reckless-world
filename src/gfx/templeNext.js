@@ -22,6 +22,8 @@ import { INTERIOR_ORIGIN as OFF } from '../temple.js';
 import { createLibrary } from './pbr.js';
 import { beamMaterial, hazeMaterial, flareMaterial, spotMaterial, coneMesh, quadMesh, instanced } from './fx.js';
 import { createCues, RED, WHITE } from './cues.js';
+import { GFX_TIERS } from './presets.js';
+const GFX_ULTRA = GFX_TIERS.ultra;
 
 const NW = 5, AW = 9.6, LZ = 40, CH = 46, PZ = 0.9, TH = 5.2, TZ = 42.6, TX = 4.1; // nave half-width, aisle wall, nave length, chancel back, deck top, truss height/z/half-span
 const Y = new Vector3(0, 1, 0), DOWN = new Vector3(0, -1, 0);
@@ -213,8 +215,9 @@ export function buildTempleNext(scene, { glow, low = false, makeDancer, bakeCrow
   crowd.unshift({ x: 0.15, y: PZ, z: 40.05, ph: 0.3, sp: 1, up: 0, yaw: Math.PI, s: 1.0, v: 0, dj: true }); // DJ behind the decks (a baked crowd instance: 0 extra draws, 0 heap)
   const CV = bakeCrowd ? bakeCrowd() : null; const cMeshes = [];
   if (CV) for (const it of CV.list) for (const m of [it.body, it.head, it.far]) { if (!m) continue; m.parent = root; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; m._buf = new Float32Array(crowdN * 16); m.thinInstanceSetBuffer('matrix', m._buf, 16, false); m.thinInstanceCount = 0; cMeshes.push(m); }
-  // LITE: no skinned dancers (each costs ~3.3 MB heap; the app Temple sits at the 175 MB gate) - the baked crowd fills the floor and the booth
-  const dancers = []; if (makeDancer) for (let i = 0; i < (QX.has('gfxdancers') ? +QX.get('gfxdancers') : lite ? 0 : low ? 3 : 6); i++) { const av = makeDancer(i); av.root.parent = root; av.root.position.set(-3.6 + i * 1.45, 0, 32.6 - (i % 2) * 1.2); av.root.rotation.y = (R() - 0.5) * 0.6; dancers.push(av); }
+  // skinned dancers: LITE 0, desktop 2 (ultra 4). Each costs ~3.3 MB (app) / ~4.5 MB (desktop) heap; desktop high Temple ~355-362 MB
+  // with 2 vs 383 with 6 (the app Temple sits at the 175 MB gate). The baked crowd fills the floor and the booth.
+  const dancers = []; if (makeDancer) for (let i = 0; i < (QX.has('gfxdancers') ? +QX.get('gfxdancers') : lite ? 0 : preset === GFX_ULTRA ? 4 : 2); i++) { const av = makeDancer(i); av.root.parent = root; av.root.position.set([-1.4, 1.5, -3.6, 3.4, -0.1, 2.2][i % 6], 0, 32.6 - (i % 2) * 1.2); av.root.rotation.y = (R() - 0.5) * 0.6; dancers.push(av); }
   if (shadow) for (const d of dancers) d.root.getChildMeshes().forEach(m => shadow.addShadowCaster(m, false));
 
   // LITE draw-call pass: bake the static small/single-transform kit pieces into one mesh per material (thin instances
@@ -222,7 +225,7 @@ export function buildTempleNext(scene, { glow, low = false, makeDancer, bakeCrow
   if (lite || QX.has('gfxbake')) {
     const BAKE = ['east', 'west', 'floor', 'deck', 'booth', 'cdj', 'mixer', 'truss', 'lineArray', 'sub', 'barrier', 'case', 'ledFrameBack', 'strobe', 'laser', 'co2', 'aisleRoof', 'aisleEnd', 'arcadeEnd'];
     const groups = new Map(); const dropped = new Set();
-    for (const n of BAKE) for (const m of clones[n] || []) { if (!m.material) continue; const k = m.material.uniqueId; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
+    for (const n of BAKE) for (const m of clones[n] || []) { if (!m.material) continue; const k = m.material.uniqueId + ':' + m.sideOrientation; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
     for (const list of groups.values()) { if (list.length < 2 && !(list[0]._tb && list[0]._tb.length > 16)) continue; const tmp = [];
       for (const m of list) { const xs = m._tb ? Array.from({ length: m._tb.length / 16 }, (_, i) => Matrix.FromArray(m._tb, i * 16)) : null;
         if (!xs) { m.computeWorldMatrix(true); tmp.push(m); continue; }
