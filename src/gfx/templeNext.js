@@ -3,6 +3,7 @@
 // (root at INTERIOR_ORIGIN, segs, spawn, exit, dance floor, bar, crowd, dancers, lights{}), so main.js treats it the same.
 // Deviation noted: the real Catherine-wheel window is in the south transept; the kit puts it over the west doors.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Vector3, Matrix, Quaternion } from '@babylonjs/core/Maths/math.vector';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Scene } from '@babylonjs/core/scene';
@@ -86,7 +87,7 @@ export function buildTempleNext(scene, { glow, low = false, makeDancer, bakeCrow
   for (const sd of [-1, 1]) { segs.push([sd * AW, 0, sd * AW, LZ]); for (let k = 1; k <= 6; k++) { const x = sd * NW, z = 6 * k; segs.push([x - 0.6, z - 0.6, x + 0.6, z + 0.6], [x - 0.6, z + 0.6, x + 0.6, z - 0.6]); } segs.push([sd * 4.6, LZ, sd * 4.6, CH]); }
   segs.push([-AW, 0, AW, 0]);
   // ---- stage: booth, gear, truss, PA, barriers, LED frames ----
-  const boothLed = unlit(scene, 'gfx-boothLed', { tex: E.led_frame.emissiveTexture, e: new Color3(0.2, 0.02, 0.03) }); place('booth', [M4(0, PZ, 39.4)], { mat: { mesh_grille: boothLed } }); // booth front = LED pixel scrim (cue-driven)
+  const boothLed = null; place('booth', [M4(0, PZ, 39.4)]); // (an LED-scrim booth front read as a flat grey slab at phone/desktop distance: kept the kit's black grille + LED edge)
   place('cdj', [-0.85, -0.45, 0.45, 0.85].map(x => M4(x, PZ + 1.0, 39.45, Math.PI))); place('mixer', [M4(0, PZ + 1.0, 39.45, Math.PI)]);
   const truss = []; const seg = (c, q, len) => { const off = Vector3.TransformCoordinates(new Vector3(0, len / 2, 0), Matrix.Compose(Vector3.One(), q, Vector3.Zero())); return Matrix.Compose(new Vector3(1, len, 1), q, c.subtract(off)); };
   for (const sx of [-1, 1]) for (let k = 0; k < 5; k++) truss.push(seg(new Vector3(sx * TX, PZ + 0.52 + k * 1.04, TZ), Quaternion.Identity(), 1.04));
@@ -174,6 +175,22 @@ export function buildTempleNext(scene, { glow, low = false, makeDancer, bakeCrow
   const dancers = []; if (makeDancer) for (let i = 0; i < (QX.has('gfxdancers') ? +QX.get('gfxdancers') : lite ? 1 : low ? 3 : 6); i++) { const av = makeDancer(i); av.root.parent = root; av.root.position.set(-3.6 + i * 1.45, 0, 32.6 - (i % 2) * 1.2); av.root.rotation.y = (R() - 0.5) * 0.6; dancers.push(av); }
   if (shadow) for (const d of dancers) d.root.getChildMeshes().forEach(m => shadow.addShadowCaster(m, false));
 
+  // LITE draw-call pass: bake the static small/single-transform kit pieces into one mesh per material (thin instances
+  // expanded). Columns, arcades, aisles and the roof bays stay thin-instanced (their vertex data would cost heap).
+  if (lite || QX.has('gfxbake')) {
+    const BAKE = ['east', 'west', 'floor', 'deck', 'booth', 'cdj', 'mixer', 'truss', 'lineArray', 'sub', 'barrier', 'case', 'ledFrameBack', 'strobe', 'laser', 'co2', 'aisleRoof', 'aisleEnd', 'arcadeEnd'];
+    const groups = new Map(); const dropped = new Set();
+    for (const n of BAKE) for (const m of clones[n] || []) { if (!m.material) continue; const k = m.material.uniqueId; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
+    for (const list of groups.values()) { if (list.length < 2 && !(list[0]._tb && list[0]._tb.length > 16)) continue; const tmp = [];
+      for (const m of list) { const xs = m._tb ? Array.from({ length: m._tb.length / 16 }, (_, i) => Matrix.FromArray(m._tb, i * 16)) : null;
+        if (!xs) { m.computeWorldMatrix(true); tmp.push(m); continue; }
+        for (const x of xs) { const c = new Mesh('tkb', scene); m.geometry.applyToMesh(c); if (m.sideOrientation !== undefined) c.sideOrientation = m.sideOrientation; if (m.overrideMaterialSideOrientation !== undefined) c.overrideMaterialSideOrientation = m.overrideMaterialSideOrientation; c.parent = root; x.decompose(c.scaling, q0, c.position); c.rotationQuaternion = q0.clone(); c.computeWorldMatrix(true); tmp.push(c); }
+        dropped.add(m); }
+      const mat = list[0].material; let mg = null; try { mg = Mesh.MergeMeshes(tmp, false, true); } catch (e) { console.warn('gfx bake', mat.name, e.message); }
+      if (!mg) { for (const c of tmp) if (c.name === 'tkb') c.dispose(); for (const m of list) dropped.delete(m); continue; } for (const c of tmp) if (c.name === 'tkb') c.dispose(); mg.name = 'tk-baked-' + mat.name; mg.material = mat; mg.isPickable = false; mg.setParent(root); mg.freezeWorldMatrix();
+      for (const m of list) dropped.add(m); }
+    for (const m of dropped) { if (!m.isDisposed()) m.dispose(false, false); for (const n of BAKE) if (clones[n]) clones[n] = clones[n].filter(x => x !== m); }
+  }
   const glassEast = (clones.east || []).find(m => m._mn === 'glass_east');
   const cues = createCues();
   const X = { boothLed, pools, beamM, laserM, hazeM, beams, lasB, haze, flares, MH, mhParts, strobes, lasers, co2, co2Until: 0, spots, up1, up2, key1, key2, shadow, ledFrames, E, lib, cues, dir: MH.map(m => new Vector3(0, m.down ? -1 : 1, -0.3).normalize()), lite, preset, G, glassEast,
@@ -294,7 +311,7 @@ export function updateNext(T, scene, t, dt) {
   X.E.glass_east.emissiveColor.set(S.white ? 0.2 : 0.55 + 0.12 * k, S.white ? 0.21 : 0.012, S.white ? 0.25 : 0.025);
   X.ledFrames.forEach((m, j) => { const chase = S.section === 'drop' ? (Math.floor(beat * 2) % 5 === j ? 1.6 : 0.35) : S.section === 'build' ? 0.3 + 0.7 * ((beat * 0.5 + j * 0.2) % 1) : 0.35 + 0.25 * Math.sin(beat * 0.5 + j);
     m.emissiveColor.set(C[0] * chase * 2.4, C[1] * chase * 2.4, C[2] * chase * 2.4); });
-  { const bl = S.section === 'drop' ? 0.5 + 1.1 * k : S.section === 'build' ? 0.25 + 0.5 * ((beat * 0.25) % 1) : 0.22 + 0.1 * k; const bs = X.lite ? 0.16 : 0.28; X.boothLed.emissiveColor.set(C[0] * bl * bs, C[1] * bl * bs, C[2] * bl * bs); }
+  { const bl = S.section === 'drop' ? 0.5 + 1.1 * k : S.section === 'build' ? 0.25 + 0.5 * ((beat * 0.25) % 1) : 0.22 + 0.1 * k; const bs = X.lite ? 0.16 : 0.28; if (X.boothLed) X.boothLed.emissiveColor.set(C[0] * bl * bs, C[1] * bl * bs, C[2] * bl * bs); }
   // ---- lights ----
   const Lv = I * (1 + 0.4 * k); X.key1.diffuse.set(C[0], C[1], C[2]); X.key1.intensity = Lv * 2.2; if (X.key2) { X.key2.diffuse.set(C[0], C[1], C[2]); X.key2.intensity = Lv * 2.2; }
   X.up1.diffuse.set(1, 0.03, 0.05); X.up1.intensity = 1.6 + 0.6 * k; if (X.up2) { X.up2.diffuse.set(1, 0.03, 0.05); X.up2.intensity = 1.6 + 0.6 * k; }

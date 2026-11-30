@@ -22,11 +22,12 @@ const readyS = (Date.now() - T0) / 1000;
 await sleep(3000);
 await pg.evaluate(() => { window.__rw.noAutoDance = true; const st = document.createElement('style'); st.textContent = 'body *{visibility:hidden !important} canvas#c{visibility:visible !important}'; document.head.appendChild(st); });
 const hIn = await heap();
-const O = 4000; const V = { nave: [2.4, 1.8, 2.2, -0.6, 4.8, 40], stage: [0, 2.6, 26, 0, 4.2, 42], side: [8.3, 2.0, 7, -1.5, 5.5, 32], roof: [0, 1.6, 10, 0, 14.5, 26] };
+const O = 4000; const V = { nave: [2.4, 1.8, 2.2, -0.6, 4.8, 40], stage: [0, 2.6, 26, 0, 4.2, 42], side: [8.3, 2.0, 7, -1.5, 5.5, 32], roof: [0, 1.6, 10, 0, 14.5, 26], hero: [0.6, 1.5, 24.5, 0, 5.2, 42] };
 const res = { tag, url, readyS, heapOutMB: hOut, heapTempleMB: hIn, views: {} };
 const shot = async (name) => { const p = `${OUT}/${tag}_${name}.png`; await pg.screenshot({ path: p }); return p; };
 for (const v of vw) { const c = V[v]; await pg.evaluate((c, O) => { window.__rw.camOverride = [c[0] + O, c[1], c[2], c[3] + O, c[4], c[5]]; }, c, O);
   await pg.evaluate(() => window.__rw.gfx && window.__rw.gfx.cue('drop')); await sleep(2500);
+  if (v === 'hero') { await pg.evaluate(() => window.__rw.gfx && window.__rw.gfx.cue('co2')); await sleep(900); }
   const st = await pg.evaluate(() => window.__rw.stats());
   await shot(v + (await pg.evaluate(() => window.__rw.gfx ? '' : '')) ); res.views[v] = { drawCalls: st.drawCalls, activeIndices: st.activeIndices, activeMeshes: st.activeMeshes }; }
 // fps (SwiftShader: relative only)
