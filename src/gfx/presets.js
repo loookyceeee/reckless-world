@@ -18,7 +18,7 @@ export function pickTier({ LITE, gameTier, isTouch }) {
 // photosensitivity: full-screen flashes never exceed 3 per second (WCAG 2.3.1 general flash threshold).
 // REDUCED: no full-screen flashes at all, strobe fixtures pulse at <= 1 Hz at 40 %.
 export const FLASH = {
-  get reduced() { try { return new URLSearchParams(location.search).has('reduceflash') || localStorage.getItem('rw.reduceFlash') === '1'; } catch (e) { return false; } },
+  get reduced() { try { const v = localStorage.getItem('rw.reduceFlash'); if (new URLSearchParams(location.search).has('reduceflash') || v === '1') return true; if (v === '0') return false; return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } /* unset: follow the OS reduced-motion setting */ catch (e) { return false; } },
   set reduced(v) { try { localStorage.setItem('rw.reduceFlash', v ? '1' : '0'); } catch (e) { } },
   MAX_HZ: 3, REDUCED_HZ: 1,
 };

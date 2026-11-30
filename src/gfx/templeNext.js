@@ -294,7 +294,7 @@ export function updateNext(T, scene, t, dt) {
   X.E.glass_east.emissiveColor.set(S.white ? 0.2 : 0.55 + 0.12 * k, S.white ? 0.21 : 0.012, S.white ? 0.25 : 0.025);
   X.ledFrames.forEach((m, j) => { const chase = S.section === 'drop' ? (Math.floor(beat * 2) % 5 === j ? 1.6 : 0.35) : S.section === 'build' ? 0.3 + 0.7 * ((beat * 0.5 + j * 0.2) % 1) : 0.35 + 0.25 * Math.sin(beat * 0.5 + j);
     m.emissiveColor.set(C[0] * chase * 2.4, C[1] * chase * 2.4, C[2] * chase * 2.4); });
-  { const bl = S.section === 'drop' ? 0.5 + 1.1 * k : S.section === 'build' ? 0.25 + 0.5 * ((beat * 0.25) % 1) : 0.22 + 0.1 * k; const bs = X.lite ? 0.45 : 0.8; X.boothLed.emissiveColor.set(C[0] * bl * bs, C[1] * bl * bs, C[2] * bl * bs); }
+  { const bl = S.section === 'drop' ? 0.5 + 1.1 * k : S.section === 'build' ? 0.25 + 0.5 * ((beat * 0.25) % 1) : 0.22 + 0.1 * k; const bs = X.lite ? 0.16 : 0.28; X.boothLed.emissiveColor.set(C[0] * bl * bs, C[1] * bl * bs, C[2] * bl * bs); }
   // ---- lights ----
   const Lv = I * (1 + 0.4 * k); X.key1.diffuse.set(C[0], C[1], C[2]); X.key1.intensity = Lv * 2.2; if (X.key2) { X.key2.diffuse.set(C[0], C[1], C[2]); X.key2.intensity = Lv * 2.2; }
   X.up1.diffuse.set(1, 0.03, 0.05); X.up1.intensity = 1.6 + 0.6 * k; if (X.up2) { X.up2.diffuse.set(1, 0.03, 0.05); X.up2.intensity = 1.6 + 0.6 * k; }
