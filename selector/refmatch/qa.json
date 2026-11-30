@@ -1,0 +1,202 @@
+{
+ "male/lower-artillery.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/lower-body.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/lower-jeans.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/lower-manager-shorts.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/lower-raw-shorts.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/lower-seasoned-pants.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/lower-see-shorts.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/lower-stan-bottoms.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/upper-body.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/upper-crop.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/upper-deject.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/upper-distress.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/upper-hoodie.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/upper-isometric.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/upper-jersey.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/upper-manager.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/upper-mesh.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/upper-moltin.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/upper-pinner.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/upper-rckls-tee.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/upper-stan-hoodie.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/upper-stripped.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/upper-tee.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/upper-ultra.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "male/upper-zip.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/lower-artillery.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/lower-body.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/lower-jeans.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/lower-manager-shorts.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/lower-raw-shorts.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/lower-seasoned-pants.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/lower-see-shorts.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/lower-stan-bottoms.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/upper-body.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/upper-crop.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/upper-deject.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/upper-distress.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/upper-hoodie.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/upper-isometric.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/upper-jersey.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/upper-manager.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/upper-mesh.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/upper-moltin.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/upper-pinner.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/upper-rckls-tee.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/upper-stan-hoodie.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/upper-stripped.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/upper-tee.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/upper-ultra.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ },
+ "female/upper-zip.png": {
+  "transparent_nonzero_rgb": 0,
+  "pinhole_px": 0
+ }
+}
