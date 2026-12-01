@@ -31,3 +31,27 @@ for tier, w in (('desktop_high', 640), ('phone_lite', 300)):
         gw = 640 if tier == 'desktop_high' else 300; g = [lab(fit(p, gw), os.path.basename(p).rsplit('_', 1)[1][:-4].upper()) for p in fr]
         g[0].save(f'{R}/after_{tier}_lightshow.gif', save_all=True, append_images=g[1:], duration=[700 if '_drop' in p else 450 for p in fr], loop=0, optimize=True)
 print('ok')
+
+try: F2 = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 13)
+except Exception: F2 = ImageFont.load_default()
+def labb(im, t):
+    d = ImageDraw.Draw(im); d.rectangle([0, im.height - 22, im.width, im.height], fill=(0, 0, 0)); d.text((6, im.height - 19), t, fill=(255, 255, 255), font=F2); return im
+# mix-driven show (tools/gfx/mixshow.mjs): GIF + contact sheet per tier, frames labelled with track time + detector state
+import glob, json, os
+M = f'{R}/mixshow'
+for tier in ('desktop_high', 'phone_lite'):
+    fr = sorted(glob.glob(f'{M}/{tier}_[0-9][0-9][0-9]_*.png'))
+    if not fr: continue
+    tl = json.load(open(f'{M}/{tier}_timeline.json'))['tl']; tl = [s for s in tl]
+    w = 640 if 'desktop' in tier else 300
+    g = []
+    for i, p in enumerate(fr):
+        s = tl[i + 1] if i + 1 < len(tl) else tl[-1]  # a software-rendered screenshot takes ~3 s: label with the state sampled as it finished (the in-frame overlay is exact)
+        st = (s.get('mix') or {}).get('state', '-')
+        im = fit(p, w); labb(im, (f"TEST LOOP {s.get('track', 0):4.1f}s  detector {st.upper()}  lights {str(s.get('section','')).upper()}" if w > 400 else f"{s.get('track', 0):4.1f}s {st.upper()} / {str(s.get('section','')).upper()}")); g.append(im)
+    gi = [x.convert('P', palette=Image.ADAPTIVE, colors=128) for x in g]
+    gi[0].save(f'{R}/after_{tier}_mixdriven.gif', save_all=True, append_images=gi[1:], duration=[650] * len(gi), loop=0, optimize=True)
+    cols = 4; rows = (len(g) + cols - 1) // cols; cw, ch = g[0].size
+    S = Image.new('RGB', (cw * cols, ch * rows))
+    for i, im in enumerate(g): S.paste(im, ((i % cols) * cw, (i // cols) * ch))
+    S.save(f'{R}/after_{tier}_mixdriven_contact.jpg', quality=84)
