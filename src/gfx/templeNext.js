@@ -186,12 +186,15 @@ export function buildTempleNext(scene, { glow, low = false, makeDancer, bakeCrow
     Matrix.Compose(new Vector3(17, 17, 17), Quaternion.Identity(), new Vector3(0, 7.2, 43.2)).copyToArray(haze._mat, (nHaze - 1) * 16); haze._col.set([lite ? 1.6 : 1.2, 0, 0, 0.37], (nHaze - 1) * 4); haze.flush(); }
   const pools = instanced(quadMesh(scene, 'gfxPools'), nMH); pools.material = spotMaterial(scene, 'gfxPoolM'); pools.parent = root; fx.push(pools);
   const nFl = nMH + strobes.length + lasers.length; const flares = instanced(quadMesh(scene, 'gfxFlares'), nFl); flares.material = flareMaterial(scene, 'gfxFlareM'); flares.parent = root; fx.push(flares);
-  // CO2 jets (ParticleSystem; standard blend so the plume reads as white vapour lit by the rig)
+  // CO2 jets (ParticleSystem, standard blend). Puffs stay BELOW the desktop bloom threshold (0.5 linear): grey 0.42 (alpha
+  // 0.75 -> 0), so overlapping puffs converge to 0.42 and never bloom into white blobs. The analytic vapour column on
+  // the beam mesh carries the brightness (same look as LITE, which has no bloom). Colour gradients are tinted per frame.
   const puff = puffTex(scene); const co2 = co2X.map((x, k) => { const ps = new ParticleSystem('gfxCO2_' + k, Math.round(preset.co2 / co2N), scene);
     ps.particleTexture = puff; ps.emitter = new Vector3(x, PZ + 0.65, 37.55).add(OFF); ps.minEmitBox = new Vector3(-0.03, 0, -0.03); ps.maxEmitBox = new Vector3(0.03, 0, 0.03);
-    ps.direction1 = new Vector3(-0.08, 1, -0.12); ps.direction2 = new Vector3(0.08, 1, 0.02); ps.minEmitPower = 10; ps.maxEmitPower = 15; ps.gravity = new Vector3(0, -1.5, 0);
-    ps.minLifeTime = 1.2; ps.maxLifeTime = 2.2; ps.minSize = 0.25; ps.maxSize = 0.5; ps.addSizeGradient(0, 0.25, 0.4); ps.addSizeGradient(0.25, 1.2, 1.6); ps.addSizeGradient(1, 3.2, 4.2);
-    ps.addVelocityGradient(0, 1); ps.addVelocityGradient(0.3, 0.18); ps.addVelocityGradient(1, 0.02); ps.addColorGradient(0, new Color4(1, 1, 1, 0.6)); ps.addColorGradient(0.5, new Color4(1, 1, 1, 0.26)); ps.addColorGradient(1, new Color4(1, 1, 1, 0));
+    ps.direction1 = new Vector3(-0.05, 1, -0.08); ps.direction2 = new Vector3(0.05, 1, 0.02); ps.minEmitPower = 14; ps.maxEmitPower = 19; ps.gravity = new Vector3(0, -0.6, 0);
+    ps.minLifeTime = 1.0; ps.maxLifeTime = 1.8; ps.minSize = 0.25; ps.maxSize = 0.4; ps.addSizeGradient(0, 0.22, 0.32); ps.addSizeGradient(0.3, 0.8, 1.1); ps.addSizeGradient(1, 1.8, 2.4);
+    ps.addVelocityGradient(0, 1); ps.addVelocityGradient(0.4, 0.3); ps.addVelocityGradient(1, 0.08);
+    ps.addColorGradient(0, new Color4(0.42, 0.42, 0.44, 0.75)); ps.addColorGradient(0.45, new Color4(0.42, 0.42, 0.44, 0.4)); ps.addColorGradient(1, new Color4(0.42, 0.42, 0.44, 0));
     ps.minAngularSpeed = -1; ps.maxAngularSpeed = 1; ps.blendMode = ParticleSystem.BLENDMODE_STANDARD; ps.emitRate = 0; ps.updateSpeed = 1 / 60; ps.isLocal = false; ps.renderingGroupId = 0; return ps; });
 
   // ---- lights ----
@@ -377,12 +380,14 @@ export function updateNext(T, scene, t, dt) {
   // ---- CO2 ----
   // jets fire for 1.4 s; the particle plume is backed by an analytic vapour column (extra instances on the beam mesh, so
   // the burst reads on every tier, at any frame rate, in a single still frame, at no extra draw call)
-  if (S.co2) { X.co2Until = now + 1.4; X.co2T0 = now; } const co2On = now < X.co2Until;
-  { const age = X.co2T0 ? now - X.co2T0 : 99; const grow = Math.min(1, age / 0.3), env = age < 1.4 ? 1 : Math.max(0, 1 - (age - 1.4) / 1.2);
-    const wv = S.white ? [1, 1, 1] : [0.6 + C[0] * 0.4, 0.6 * 0.55 + C[1] * 0.4, 0.6 * 0.55 + C[2] * 0.4]; const cg = (X.lite ? 0.38 : 0.42) * env * (0.85 + 0.15 * k); // (brighter blew out to flat white blocks under bloom / the LITE grade)
+  // capture aid (QA only, window.__rw.gfx.holdCO2(sec)): pins the burst at one age so a ~1 fps software-rendered capture shows
+  // the plume as a 60 fps GPU would at that moment. null = live.
+  if (S.co2) { X.co2Until = now + 1.4; X.co2T0 = now; } const hold = G.co2Hold; const co2On = hold != null ? hold < 1.4 : now < X.co2Until;
+  { const age = hold != null ? hold : X.co2T0 ? now - X.co2T0 : 99; const grow = Math.min(1, age / 0.3), env = age < 1.4 ? 1 : Math.max(0, 1 - (age - 1.4) / 1.2);
+    const wv = S.white ? [1, 1, 1] : [0.6 + C[0] * 0.4, 0.6 * 0.55 + C[1] * 0.4, 0.6 * 0.55 + C[2] * 0.4]; const cg = (X.lite ? 0.38 : 3.0) * env * (0.85 + 0.15 * k); // (brighter blew out to flat white blocks under bloom / the LITE grade)
     X.co2X.forEach((x, j) => { const ii = X.MH.length + j; vt.set(x, PZ + 0.62, 37.55); vp.set(x > 0 ? -0.05 : 0.05, 1, -0.1).normalize(); const L = 0.6 + 6.4 * grow * (1 + 0.15 * (1 - env));
       beamXf(X.beams._mat, ii, vt, vp, env > 0 ? L : 0.01, env > 0 ? 0.18 + L * 0.085 : 0.001); X.beams._col.set([wv[0] * cg, wv[1] * cg, wv[2] * cg, 1], ii * 4); });
     X.beams.flush(); }
   // puffs are grey-white: the vapour column carries the brightness, puffs add texture without blowing out under bloom
-  for (const ps of X.co2) { ps.emitRate = co2On ? ps.getCapacity() / 1.1 : 0; const w = S.white ? [0.62, 0.63, 0.66] : [0.66, 0.36, 0.36]; ps.color1 = new Color4(w[0], w[1], w[2], 1); ps.color2 = ps.color1; }
+  for (const ps of X.co2) { ps.emitRate = co2On ? ps.getCapacity() / 1.1 : 0; const w = S.white ? [0.42, 0.42, 0.44] : [0.45, 0.2, 0.2]; for (const g of ps.getColorGradients() || []) { g.color1.r = w[0]; g.color1.g = w[1]; g.color1.b = w[2]; } }
 }

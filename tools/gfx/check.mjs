@@ -27,9 +27,9 @@ const res = { tag, url, readyS, heapOutMB: hOut, heapTempleMB: hIn, views: {} };
 const shot = async (name) => { const p = `${OUT}/${tag}_${name}.png`; await pg.screenshot({ path: p }); return p; };
 for (const v of vw) { const c = V[v]; await pg.evaluate((c, O) => { window.__rw.camOverride = [c[0] + O, c[1], c[2], c[3] + O, c[4], c[5]]; }, c, O);
   await pg.evaluate(() => window.__rw.gfx && window.__rw.gfx.cue('drop')); await sleep(2500);
-  if (v === 'hero') { await pg.evaluate(() => window.__rw.gfx && window.__rw.gfx.cue('co2')); await sleep(900); }
+  if (v === 'hero') { await pg.evaluate(() => { const g = window.__rw.gfx; if (g) { g.cue('co2'); g.holdCO2(0.8); } }); await sleep(2500); } // plume pinned at 0.8 s (software renderer ~1 fps)
   const st = await pg.evaluate(() => window.__rw.stats());
-  await shot(v + (await pg.evaluate(() => window.__rw.gfx ? '' : '')) ); res.views[v] = { drawCalls: st.drawCalls, activeIndices: st.activeIndices, activeMeshes: st.activeMeshes }; }
+  await shot(v + (await pg.evaluate(() => window.__rw.gfx ? '' : '')) ); await pg.evaluate(() => window.__rw.gfx && window.__rw.gfx.holdCO2(null)); res.views[v] = { drawCalls: st.drawCalls, activeIndices: st.activeIndices, activeMeshes: st.activeMeshes }; }
 // fps (SwiftShader: relative only)
 res.fps = await pg.evaluate(async () => { let n = 0; const t0 = performance.now(); await new Promise(r => { const f = () => { n++; if (performance.now() - t0 < 4000) requestAnimationFrame(f); else r(); }; requestAnimationFrame(f); }); return +(n / ((performance.now() - t0) / 1000)).toFixed(2); });
 res.gfx = await pg.evaluate(() => window.__rw.gfx ? window.__rw.gfx.stats() : null);

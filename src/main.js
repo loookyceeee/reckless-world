@@ -154,7 +154,7 @@ async function start() {
     for (const n of o.transformNodes) try { n.dispose(true); } catch (e) { } for (const sk of o.skeletons) try { sk.dispose(); } catch (e) { }
     for (const mt of o.materials) try { mt.dispose(false, false); } catch (e) { } for (const t of o.textures) try { t.dispose(); } catch (e) { } };
   const GLOWX = /-(body|head|skate|stan|barrel|stanb)$/; const glowEx = (V) => { if (glow && V && V._owned) for (const me of V._owned.meshes) if (GLOWX.test(me.name)) glow.addExcludedMesh(me); };
-  let CVo = null; const getCV = () => { if (!CVo) { CVo = owned(() => bakeCrowdVariants(scene, { poses: LITE ? 3 : 4, lod: LITE ? 0.2 : LOW ? 0.28 : isTouch ? 0.26 : 0.33, simplify: Q.has('nosimp') || LITE ? 0 : 0.3 })); glowEx(CVo);
+  let CVo = null; const getCV = () => { if (!CVo) { CVo = owned(() => bakeCrowdVariants(scene, { poses: LITE ? 3 : 4, lod: LITE ? 0.2 : LOW ? 0.28 : isTouch ? 0.26 : 0.33, simplify: Q.has('nosimp') || LITE || Q.get('gfx') === 'next' ? 0 : 0.3 /* GFX NEXT: no background decimation (~85 MB heap on desktop; the GPU draws full crowd bodies) */ })); glowEx(CVo);
       const N = LOW ? 80 : 150; CVo.cap = N; // thin-instance buffers here (not only in the Temple build): a club can now be the first venue entered
       for (const it of CVo.list) for (const m of [it.body, it.head, it.far]) { if (!m) continue; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; m._buf = new Float32Array(N * 16); m.thinInstanceSetBuffer('matrix', m._buf, 16, false); m.thinInstanceCount = 0; } } return CVo; };
   const CROWD = { max: 999, far: 13 }; // set by setTier, copied to each venue when it is built

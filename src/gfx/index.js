@@ -28,7 +28,7 @@ export async function initGfx(ctx) {
       for (const ps of V._x.co2) ps.start(); },
     exit(V) { if (!V || !V._x) return; post.exit(); silhouette(V, false); if (V._x.ip0) scene.imageProcessingConfiguration.contrast = V._x.ip0; for (const ps of V._x.co2) { ps.emitRate = 0; ps.stop(); ps.reset(); }
       if (!pipe) scene.imageProcessingConfiguration.exposure = 1.4; T = null; },
-    cue: (n) => T && T._x.cues.cue(n),
+    cue: (n) => T && T._x.cues.cue(n), co2Hold: null, holdCO2(sec) { G.co2Hold = sec == null ? null : +sec; },
     flash: { get: () => FLASH.reduced, set: (v) => { FLASH.reduced = !!v; }, label: () => 'FLASHING: ' + (FLASH.reduced ? 'REDUCED' : 'FULL') },
     stats: () => ({ tier: tierName, inside: !!T, section: T ? T._x.cues.S.section : null, bar: T ? T._x.cues.S.bar : null, reduced: FLASH.reduced }),
   };
