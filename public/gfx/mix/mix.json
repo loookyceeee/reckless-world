@@ -1,0 +1,6 @@
+{
+  "_readme": "GFX NEXT mix for the Temple light show. Drop the file in this folder, set src to its file name and enabled to true. Same-origin only (no SoundCloud / streaming links: they cannot be analysed). Rights must be cleared by Reckless Raves. The title is never shown in game. Test without editing: ?gfx=next&gfxmix=test",
+  "enabled": false,
+  "src": "",
+  "gain": 0.9
+}

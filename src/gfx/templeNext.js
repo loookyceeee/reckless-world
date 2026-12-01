@@ -313,7 +313,11 @@ export function updateNext(T, scene, t, dt) {
       if (far) { m4.copyToArray(it.far._buf, it.fn * 16); it.fn++; } else { m4.copyToArray(it.body._buf, it.n * 16); it.n++; }
       if (it.head) { m4.copyToArray(it.head._buf, (it.hn2 = (it.hn2 || 0)) * 16); it.hn2++; } });
     for (const it of M.CVL) { it.body.thinInstanceCount = it.n; it.body.thinInstanceBufferUpdated('matrix'); if (it.far) { it.far.thinInstanceCount = it.fn; it.far.thinInstanceBufferUpdated('matrix'); } if (it.head) { it.head.thinInstanceCount = it.hn2 || 0; it.head.thinInstanceBufferUpdated('matrix'); it.hn2 = 0; } } }
-  const now = performance.now() / 1000; const S = X.cues.update(beat, now); const C = S.color; const k = S.kick, I = S.intensity;
+  if (G.mixTick) G.mixTick();
+  const now = performance.now() / 1000; const S = X.cues.update(beat, now); const C = S.color; let k = S.kick, I = S.intensity;
+  // mix feed: detected kick onsets punch the fixtures, overall energy scales the rig (kept gentle in REDUCED FLASHING;
+  // full-field flashes stay with the cue engine's rate limiter either way)
+  if (G.mixFeed) { const F = G.mixFeed; k = Math.max(k * 0.6, Math.min(1, F.onset) * (S.reduced ? 0.4 : 1)); I *= 0.7 + 0.5 * Math.min(1, F.energy); }
   if (X.clay) { const r = (X.lite ? 1.1 : 0.95) * (0.8 + 0.4 * k) * (S.white ? 0.75 : 1); X.clay.m.emissiveFresnelParameters.leftColor.set(C[0] * r, C[1] * r, C[2] * r);
     if (X.clay.f) X.clay.f.emissiveFresnelParameters.leftColor.set(C[0] * r * 0.6, C[1] * r * 0.6, C[2] * r * 0.6); }
   // ---- moving heads ----

@@ -19,3 +19,7 @@ Downloaded as 2K/1K JPG (diffuse, normal GL, ARM), repacked to KTX2 (UASTC/ETC1S
 
 ## Characters / crowd
 Unchanged from the live game (RECKLESS WORLD avatars; Quaternius Universal Animation Library, CC0). No Mixamo.
+
+## Audio (GFX NEXT mix-driven lights)
+- audio/rw_test_loop_128.mp3: original work made for RECKLESS WORLD, synthesised from scratch by tools/gfx/make_test_loop.py (no samples), released CC0 1.0. A 60 s, 128 BPM test loop (intro, groove, build, drop, groove) used only to test the light-show analyser with ?gfx=next&gfxmix=test.
+- mix/: placeholder for Reckless Raves' own mix (mix.json, disabled by default). No copyrighted audio is hosted in this repo. The SoundCloud radio is embedded as before and is never analysed.
