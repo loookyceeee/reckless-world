@@ -433,7 +433,7 @@ async function start() {
     if (pipe) { pipe.bloomEnabled = T0.bloom; pipe.grainEnabled = T0.grain; try { pipe.samples = n === 'high' && !isTouch ? 4 : 1; } catch (e) { } }
     if (SSAO) { const on = n === 'high'; const M = scene.postProcessRenderPipelineManager; if (on && !SSAO._rwOn) M.attachCamerasToRenderPipeline('ssao', cam0); if (!on && SSAO._rwOn !== false) M.detachCamerasFromRenderPipeline('ssao', cam0); SSAO._rwOn = on; } if (glow) glow.isEnabled = T0.glow; if (typeof STREAM !== 'undefined' && STREAM) { STREAM.radius = LITE ? 150 : isTouch ? Math.min(300, T0.stream) : T0.stream; STREAM.drop = STREAM.radius + (LITE ? 250 : 300); } if (typeof T !== 'undefined' && T) { T.crowdMax = T0.crowd; T.crowdFar = T0.far; } CROWD.max = T0.crowd; CROWD.far = T0.far; if (TEMPLE) { TEMPLE.crowdMax = T0.crowd; TEMPLE.crowdFar = T0.far; } for (const k in CLUBS) { CLUBS[k].crowdMax = T0.crowd; CLUBS[k].crowdFar = T0.far; } window.__rw.tier = n; console.log('[rw] quality tier', n); }
   setTier(tier);
-  const FLY = 26; let titleT0 = 0;
+  const FLY = 26; let titleT0 = 0; const TITLE_ORBIT = (LITE || isTouch || Q.has('orbit')) && !Q.has('fly'); const TOA = Math.atan2(fwx, fwz);
   const flyover = (s) => { const u = Math.min(1, Math.max(0, s / FLY)); const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; const n = KP.length - 1, x = e * n, i = Math.min(n - 1, Math.floor(x)), f = x - i;
     const g = (A, j) => A[Math.max(0, Math.min(n, j))]; return { p: Vector3.CatmullRom(g(KP, i - 1), g(KP, i), g(KP, i + 1), g(KP, i + 2), f), t: Vector3.CatmullRom(g(KT, i - 1), g(KT, i), g(KT, i + 1), g(KT, i + 2), f) }; };
   window.__rwFly = { restart: () => { titleT0 = t; }, FLY };
@@ -511,7 +511,9 @@ async function start() {
     if (camSnap) { smPos.copyFrom(camPos); smTgt.copyFrom(tgt); camSnap = false; } else { const k = Math.min(1, dt * 8); Vector3.LerpToRef(smPos, camPos, k, smPos); Vector3.LerpToRef(smTgt, tgt, Math.min(1, dt * 14), smTgt); }
     cam.position.copyFrom(smPos); cam.setTarget(smTgt);
     const wantFov = 0.82 + (P.speed > 4.5 && !app.inside ? 0.07 : 0); cam.fov += (wantFov - cam.fov) * Math.min(1, dt * 3);
-    if (app.title) { const f = flyover(window.__rwFly.at != null ? window.__rwFly.at : t - titleT0); cam.position.copyFrom(f.p); cam.setTarget(f.t); cam.fov = 0.9; camSnap = true; }
+    if (app.title && TITLE_ORBIT) { /* audit week 1: phones/app get a slow low orbit of the Temple block (already streamed in for spawn) instead of the 26 s flyover, which streamed empty fog on LITE and cost 357 draws / 232 MB */
+      const a = (t - titleT0) * 0.16, R = 34, ang = TOA + Math.sin(a) * 0.55; /* swing ±32° in front of the door, never behind buildings */ cam.position.set(dX + Math.sin(ang) * R, 9 + Math.sin(a * 0.7) * 1.2, dZ + Math.cos(ang) * R); cam.setTarget(new Vector3(dX, 7, dZ)); cam.fov = 0.95; camSnap = true; }
+    else if (app.title) { const f = flyover(window.__rwFly.at != null ? window.__rwFly.at : t - titleT0); cam.position.copyFrom(f.p); cam.setTarget(f.t); cam.fov = 0.9; camSnap = true; }
     if (window.__rw.camRel) { const o = window.__rw.camRel, h = P.heading + o[0], d = o[1]; cam.position.set(P.x + Math.sin(h) * d, o[2], P.z + Math.cos(h) * d); cam.setTarget(new Vector3(P.x, o[3], P.z)); }
     if (CAB) CAB.tick(dt, P);
     if (RB.update(dt, P, cam, () => { C.yaw = P.heading; })) camSnap = true;
@@ -555,7 +557,7 @@ async function start() {
     hud.update(dt, { stamina: ST.v, stamFlash: ST.flash, x: P.x, z: P.z, heading: P.heading, camYaw: C.yaw, inside: app.inside, lx: T ? P.x - T.root.position.x : P.x, lz: T ? P.z - T.root.position.z : P.z, plan: app.inside && T.club ? T.plan : null, ...state });
     fpsT += dt; if (fpsT > 0.5) { fpsT = 0; hud.fps(Math.round(engine.getFps())); }
     if (STREAM && !app.inside) { const sp = app.title ? cam.position : P; STREAM.update(dt, sp.x, sp.z); }
-    cullT -= dt; if (culler && cullT <= 0 && !app.inside) { cullT = 0.25; culler.setDist(app.title ? 900 : TIERS[tier].dist); culler.update(cam.position); if (MID) MID.update(cam.position, app.title ? 700 : TIERS[tier].mid); WET.update(cam.position); const pd = TIERS[tier].dist * 0.3; for (const p of traffic.peds) { const on = Math.hypot(p.av.root.position.x - cam.position.x, p.av.root.position.z - cam.position.z) < pd; if (p._on !== on) { p._on = on; p.av.root.setEnabled(on); } } }
+    cullT -= dt; if (culler && cullT <= 0 && !app.inside) { cullT = 0.25; culler.setDist(app.title && !TITLE_ORBIT ? 900 : TIERS[tier].dist); culler.update(cam.position); if (MID) MID.update(cam.position, app.title && !TITLE_ORBIT ? 700 : TIERS[tier].mid); WET.update(cam.position); const pd = TIERS[tier].dist * 0.3; for (const p of traffic.peds) { const on = Math.hypot(p.av.root.position.x - cam.position.x, p.av.root.position.z - cam.position.z) < pd; if (p._on !== on) { p._on = on; p.av.root.setEnabled(on); } } }
     if (!app.title && !app.inside && autoTier) { tierT += engine.getDeltaTime() / 1000; tierF.push(engine.getFps()); if (tierT > 4) { const avg = tierF.reduce((a, b) => a + b, 0) / tierF.length; tierF = []; tierT = 0;
       const order = ['low', 'med', 'high'], i = order.indexOf(tier); if (avg < 24 && i > 0) setTier(order[i - 1]); else if (avg > 55 && i < (LITE ? 1 : 2) && !tierUp) { tierUp = true; setTier(order[i + 1]); } } }
   });
