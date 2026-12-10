@@ -84,7 +84,7 @@ function loadImg(urls) {
 export function visibleFor(top, outer, legs) { return { upper: gearById(outer ?? top), lower: gearById(legs) }; }
 /** Composite the v5 portrait for a base + fit -> data URL (540x720 PNG). */
 export async function composeLook(base, fit) {
-  await loadAvatarManifest(); const v = visibleFor(fit && fit.top, fit && fit.outer, fit && fit.legs);
+  await loadAvatarManifest(); fit = clothedFit(fit); const v = visibleFor(fit.top, fit.outer, fit.legs); // never a bare-body portrait
   const [lo, up] = await Promise.all([loadImg(layerUrls(base, 'lower', v.lower && v.lower.id)), loadImg(layerUrls(base, 'upper', v.upper && v.upper.id))]);
   const c = document.createElement('canvas'); c.width = 540; c.height = 720; const g = c.getContext('2d');
   if (lo) g.drawImage(lo, 0, 0, 540, 720); if (up) g.drawImage(up, 0, 0, 540, 720);
@@ -98,11 +98,17 @@ export const DEFAULT_FIT = CREW_RULES.STARTER_FIT;
 /** Current crew level: signed out / not loaded = SIGNED_OUT_LEVEL; otherwise from Crew XP (read-only). */
 export const playerLevel = (xp) => xp == null ? CREW_RULES.SIGNED_OUT_LEVEL : levelFor(xp);
 /** Strip any piece above the player's level (e.g. a saved try-on fit from before the rule). */
-export const allowedFit = (fit, lvl) => { const o = { ...EMPTY_FIT }; for (const k of ['top', 'outer', 'legs']) { const p = gearById(fit && fit[k]); o[k] = p && p.level <= lvl ? p.id : null; } return o; };
-export function loadFit() { try { const f = JSON.parse(localStorage.getItem('rw.fit') || 'null'); if (f && 'top' in f) return f; } catch (e) { } return { ...CREW_RULES.STARTER_FIT }; }
+// Audit 2026-12-10 (always-clothed rule): owned pieces count as unlocked (same as the API's validFit), and top + legs are
+// never empty: a missing, unknown or locked top/legs falls back to the starter piece (both level 1). Outer stays optional.
+export const SAFE_FIT = { top: 'skate-tee', outer: null, legs: 'barrel-jeans' };
+export const clothedFit = (fit) => { const o = { top: null, outer: null, legs: null, ...(fit || {}) };
+  for (const k of ['top', 'legs']) { const p = gearById(o[k]); if (!p || p.slot !== k) { const s = gearById(CREW_RULES.STARTER_FIT[k]); o[k] = s && s.slot === k ? s.id : SAFE_FIT[k]; } }
+  const out = gearById(o.outer); if (!out || out.slot !== 'outer') o.outer = null; return o; };
+export const allowedFit = (fit, lvl, owned = []) => { const o = { ...EMPTY_FIT }; for (const k of ['top', 'outer', 'legs']) { const p = gearById(fit && fit[k]); o[k] = p && p.slot === k && (p.level <= lvl || owned.includes(p.id)) ? p.id : null; } return clothedFit(o); };
+export function loadFit() { try { const f = JSON.parse(localStorage.getItem('rw.fit') || 'null'); if (f && 'top' in f) return clothedFit(f); } catch (e) { } return clothedFit({ ...CREW_RULES.STARTER_FIT }); }
 export const saveFit = (f) => localStorage.setItem('rw.fit', JSON.stringify(f));
 /** Tap behaviour from crew.tsx: tap an unlocked piece to equip it in its slot, tap again to remove. */
-export const toggle = (fit, piece) => ({ ...fit, [piece.slot]: fit[piece.slot] === piece.id ? null : piece.id });
+export const toggle = (fit, piece) => clothedFit({ ...fit, [piece.slot]: fit[piece.slot] === piece.id ? null : piece.id }); // tapping off a top/legs puts the starter piece back, never bare
 // ---- signed-in crew (same endpoints the app uses; read-only) ----
 export const getAccount = () => { try { return JSON.parse(localStorage.getItem('rw.crewAccount') || 'null'); } catch (e) { return null; } };
 // APP DEV auth: POST /api/auth/request {email, pin?} -> {ok,email,token} (30-day bearer). 426 UPDATE_APP = this account needs a PIN.
@@ -128,7 +134,7 @@ export async function readCrew(acct = getAccount()) {
   if (!acct) return null;
   const r = await fetch(API + '/api/crew', { headers: { Authorization: 'Bearer ' + acct.token } });
   if (!r.ok) return null; const p = await r.json(); const f = p.fit || {};
-  return { xp: Math.max(0, Math.floor(Number(p.xp) || 0)), fit: { top: f.top ?? null, outer: f.outer ?? null, legs: f.legs ?? null } };
+  return { xp: Math.max(0, Math.floor(Number(p.xp) || 0)), owned: Array.isArray(p.owned) ? p.owned.filter(x => typeof x === 'string') : [], fit: { top: f.top ?? null, outer: f.outer ?? null, legs: f.legs ?? null } };
 }
 
 /** Apply a crew_config (v1) in place: rank thresholds, wardrobe unlock levels, starter fit, game XP rules. */

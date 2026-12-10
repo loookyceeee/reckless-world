@@ -137,12 +137,16 @@ export async function loadAvatar3D(scene, { name = 'player', base = import.meta.
     for (const nd of uarms) { if (!nd.rotationQuaternion) continue;
       if (!armSign.has(nd)) { const q0 = nd.rotationQuaternion.clone(); offArm(nd, ang, 1); const xp = elbowX(nd); nd.rotationQuaternion = q0.clone(); offArm(nd, ang, -1); const xm = elbowX(nd); nd.rotationQuaternion = q0; const x0 = elbowX(nd); armSign.set(nd, xp < xm ? 1 : -1); av._armDbg = [x0, xp, xm]; }
       offArm(nd, ang, armSign.get(nd)); } });
-  av.setFit = (f, vis) => { av.fit = f; av._vis = vis; const V = vis(f.top, f.outer, f.legs), up = V.upper, lo = V.lower;
+  av.setFit = (f, vis) => { av.fit = f; av._vis = vis; const V = vis(f.top, f.outer, f.legs); let up = V.upper, lo = V.lower;
     for (const k of KINDS) (byName['G_' + k] || []).forEach(x => x.setEnabled(false));
     const show = (g, kind) => { if (!g) return; (byName['G_' + kind] || []).forEach(x => x.setEnabled(true)); wear(kind, g); };
     const mk = (g) => (byName['G_' + (M3[g.id] || g.kind)] ? (M3[g.id] || g.kind) : g.kind);   // older glbs without a variant fall back to the shared kind
-    if (up) show(up, mk(up));
-    if (lo) show(lo, mk(lo));
+    // always-clothed guard (audit 2026-12-10): no upper/lower, or a kind this glb has no mesh for, wears the starter tee / jeans shell
+    const has = (k) => (byName['G_' + k] || []).length > 0;
+    if (!up || !has(mk(up))) up = { id: 'skate-tee', kind: 'tee', col: '#1e1b21', slot: 'top' };
+    if (!lo || !has(mk(lo))) lo = { id: 'barrel-jeans', kind: 'jeans', col: '#58697f', slot: 'legs' };
+    show(up, mk(up));
+    show(lo, mk(lo));
     (byName.G_briefs || []).forEach(x => x.setEnabled(!lo || lo.kind === 'shorts'));
     const hood = !!up && mk(up) === 'hoodie';   // v5: seasoned hoodie / rawdwg zip are worn hood-up -> hair tucked inside
     for (const n of ['Hair', 'Curls', 'Stud']) (byName[n] || []).forEach(x => x.setEnabled(!hood));   // hood up: hair and hoops tucked inside

@@ -291,7 +291,7 @@ export function createAvatar(scene, { name = 'avatar', palette = null, outfit = 
       for (const k of ['skate', 'stan', 'barrel', 'stanb']) parts[k].setEnabled(false);
       for (const k in kinds) parts['fit_' + k].setEnabled(false);
       const show = (g) => { if (!g) return; const m = parts['fit_' + g.kind]; m.setEnabled(true); m.material.diffuseColor = Color3.FromHexString(g.col); };
-      show(out || top); show(leg);
+      show(out || top || { id: 'skate-tee', kind: 'tee', col: '#1e1b21' }); show(leg || { id: 'barrel-jeans', kind: 'jeans', col: '#58697f' }); // always-clothed guard
       if (parts.skateDecal) { parts.skateDecal.setEnabled(!out && top?.id === 'skate-tee'); parts.stanDecal.setEnabled(!!out && (out.id === 'stan-hoodie' || out.id === 'seasoned-hoodie')); }
     };
   }
