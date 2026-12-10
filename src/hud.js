@@ -73,7 +73,7 @@ export function createHUD(app) {
     // audit week 1: ONE queue for every transient card (world/crew/radio notes and phone message peeks).
     // Touch: one card at a time in the stack slot under the status chips (safe-area aware, portrait + landscape); desktop: up to 3.
     stackPush(node, ms = 4500, { onShow } = {}) {
-      const Q = api._q || (api._q = []); Q.push({ node, ms, onShow }); api._pump(); return node; },
+      const Q = api._q || (api._q = []); Q.push({ node, ms, onShow }); while (Q.length > 3) Q.shift(); /* stale cards drop, the stack never lags */ api._pump(); return node; },
     _pump() { const Q = api._q || []; const box = $('notes'); const max = document.body.classList.contains('is-touch') ? 1 : 3;
       while (Q.length && box.children.length < max) { const { node, ms, onShow } = Q.shift(); box.prepend(node); requestAnimationFrame(() => node.classList.add('on')); onShow && onShow();
         setTimeout(() => { node.classList.remove('on'); node.classList.add('off'); setTimeout(() => { node.remove(); api._pump(); }, 320); }, ms); } },

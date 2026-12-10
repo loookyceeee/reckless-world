@@ -495,10 +495,11 @@ async function start() {
     if (player.animate) player.animate(dt, { speed: SEAT ? 0 : P.speed, dancing: (P.dancing || autoDance || (DANCE && DANCE.active())) && !SEAT, air: P.air && !SEAT, sitting: !!SEAT }); else animateAvatar(player, dt, { speed: P.speed * 0.8, dancing: P.dancing || autoDance });
     // camera with collision
     C.dip = Math.max(0, C.dip - dt); const dipY = C.dip > 0 ? -0.14 * Math.sin(Math.PI * C.dip / 0.14) : 0; // 0.14 s landing dip
-    tgt.set(P.x, 1.5 + P.y * 0.55 + dipY, P.z);
+    const PORT = !app.inside && !(DRV && DRV.on) && innerHeight > innerWidth * 1.1; C.pk = (C.pk || 0) + ((PORT ? 1 : 0) - (C.pk || 0)) * Math.min(1, dt * 3); // audit week 1: portrait phones frame wider and look higher, so the avatar sits low and the street / Temple door stay in view
+    tgt.set(P.x, 1.5 + P.y * 0.55 + dipY + 0.5 * C.pk, P.z);
     C.arm += ((P.speed > 4.5 && !app.inside ? 6.6 / 5.8 : 1) - C.arm) * Math.min(1, dt * 2); // arm 5.8 m walking, 6.6 m sprinting
     C.lbA = C.lb ? 1 : Math.max(0, (C.lbA || 0) - dt / 0.18); const yawE = C.yaw + Math.PI * (C.lbA * C.lbA * (3 - 2 * C.lbA)); // look-behind: snap, restore in 180 ms
-    const cp = Math.cos(C.pitch), want = C.dist * C.arm; const ox = -Math.sin(yawE) * cp, oz = -Math.cos(yawE) * cp, oy = Math.sin(C.pitch);
+    const cp = Math.cos(C.pitch), want = C.dist * C.arm * (1 + 0.4 * C.pk); const ox = -Math.sin(yawE) * cp, oz = -Math.cos(yawE) * cp, oy = Math.sin(C.pitch);
     const camY = 1.5 + oy * want; const hit = (app.inside ? T.grid : city.grid).raycast(P.x, P.z, P.x + ox * want, P.z + oz * want, camY);
     const d = Math.max(1.0, want * hit - (hit < 1 ? 0.35 : 0)); C.curDist += (d - C.curDist) * Math.min(1, dt * (d < C.curDist ? 20 : 3.5)); // hide fast, restore lazily
     camPos.set(P.x + ox * C.curDist, Math.max(0.35, 1.5 + P.y * 0.55 + dipY + oy * C.curDist), P.z + oz * C.curDist);
@@ -512,7 +513,7 @@ async function start() {
     cam.position.copyFrom(smPos); cam.setTarget(smTgt);
     const wantFov = 0.82 + (P.speed > 4.5 && !app.inside ? 0.07 : 0); cam.fov += (wantFov - cam.fov) * Math.min(1, dt * 3);
     if (app.title && TITLE_ORBIT) { /* audit week 1: phones/app get a slow low orbit of the Temple block (already streamed in for spawn) instead of the 26 s flyover, which streamed empty fog on LITE and cost 357 draws / 232 MB */
-      const a = (t - titleT0) * 0.16, R = 34, ang = TOA + Math.sin(a) * 0.55; /* swing ±32° in front of the door, never behind buildings */ cam.position.set(dX + Math.sin(ang) * R, 9 + Math.sin(a * 0.7) * 1.2, dZ + Math.cos(ang) * R); cam.setTarget(new Vector3(dX, 7, dZ)); cam.fov = 0.95; camSnap = true; }
+      const a = (t - titleT0) * 0.16, R = 34, ang = TOA + Math.sin(a) * 0.55; /* swing ±32° in front of the door, never behind buildings */ cam.position.set(dX + Math.sin(ang) * R, 12 + Math.sin(a * 0.7) * 1.2, dZ + Math.cos(ang) * R); cam.setTarget(new Vector3(dX, 8, dZ)); /* 12 m: clears kerb furniture */ cam.fov = 0.95; camSnap = true; }
     else if (app.title) { const f = flyover(window.__rwFly.at != null ? window.__rwFly.at : t - titleT0); cam.position.copyFrom(f.p); cam.setTarget(f.t); cam.fov = 0.9; camSnap = true; }
     if (window.__rw.camRel) { const o = window.__rw.camRel, h = P.heading + o[0], d = o[1]; cam.position.set(P.x + Math.sin(h) * d, o[2], P.z + Math.cos(h) * d); cam.setTarget(new Vector3(P.x, o[3], P.z)); }
     if (CAB) CAB.tick(dt, P);
@@ -557,7 +558,9 @@ async function start() {
     hud.update(dt, { stamina: ST.v, stamFlash: ST.flash, x: P.x, z: P.z, heading: P.heading, camYaw: C.yaw, inside: app.inside, lx: T ? P.x - T.root.position.x : P.x, lz: T ? P.z - T.root.position.z : P.z, plan: app.inside && T.club ? T.plan : null, ...state });
     fpsT += dt; if (fpsT > 0.5) { fpsT = 0; hud.fps(Math.round(engine.getFps())); }
     if (STREAM && !app.inside) { const sp = app.title ? cam.position : P; STREAM.update(dt, sp.x, sp.z); }
-    cullT -= dt; if (culler && cullT <= 0 && !app.inside) { cullT = 0.25; culler.setDist(app.title && !TITLE_ORBIT ? 900 : TIERS[tier].dist); culler.update(cam.position); if (MID) MID.update(cam.position, app.title && !TITLE_ORBIT ? 700 : TIERS[tier].mid); WET.update(cam.position); const pd = TIERS[tier].dist * 0.3; for (const p of traffic.peds) { const on = Math.hypot(p.av.root.position.x - cam.position.x, p.av.root.position.z - cam.position.z) < pd; if (p._on !== on) { p._on = on; p.av.root.setEnabled(on); } } }
+    cullT -= dt; if (culler && cullT <= 0 && !app.inside) { cullT = 0.25;
+      if (LITE && window.__rw.inst && !Q.has('nogov')) { const dc = window.__rw.inst.drawCallsCounter.current; app.liteK = app.liteK || 1; if (dc > 112) app.liteK = Math.max(0.45, app.liteK - 0.07); else if (dc < 92) app.liteK = Math.min(1, app.liteK + 0.02); } // audit week 1: LITE draw-call governor (≤120 budget; landscape phones saw 151)
+      culler.setDist(app.title && !TITLE_ORBIT ? 900 : TIERS[tier].dist * (LITE ? (app.liteK || 1) : 1)); culler.update(cam.position); if (MID) MID.update(cam.position, app.title && !TITLE_ORBIT ? 700 : TIERS[tier].mid); WET.update(cam.position); const pd = TIERS[tier].dist * 0.3; for (const p of traffic.peds) { const on = Math.hypot(p.av.root.position.x - cam.position.x, p.av.root.position.z - cam.position.z) < pd; if (p._on !== on) { p._on = on; p.av.root.setEnabled(on); } } }
     if (!app.title && !app.inside && autoTier) { tierT += engine.getDeltaTime() / 1000; tierF.push(engine.getFps()); if (tierT > 4) { const avg = tierF.reduce((a, b) => a + b, 0) / tierF.length; tierF = []; tierT = 0;
       const order = ['low', 'med', 'high'], i = order.indexOf(tier); if (avg < 24 && i > 0) setTier(order[i - 1]); else if (avg > 55 && i < (LITE ? 1 : 2) && !tierUp) { tierUp = true; setTier(order[i + 1]); } } }
   });
