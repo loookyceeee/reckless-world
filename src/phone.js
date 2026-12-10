@@ -38,7 +38,7 @@ export function createPhone(ctx) {
       ${ctx.missions ? (ctx.missions.active() === 'pr' ? '<button class="phbtn on" data-act="prCancel">CANCEL POSTER RUN</button>' : '<button class="phbtn" data-act="prStart">START POSTER RUN · HEAT RISK</button>') : ''}
       <div class="phlist">${P.map((p, i) => `<button class="phrow" data-poster="${i}"><span>${esc(p.name)}</span><i>${p.done ? 'DONE' : 'GO ›'}</i></button>`).join('')}</div>`); },
     radio: () => { const r = ctx.radio();
-      return frame('RADIO', `<div class="phcard"><small>RECKLESS FM · NOW PLAYING</small><b>${esc(r.playing && r.title ? r.title.toUpperCase() : (r.failed ? 'RECKLESS BEAT (OFFLINE)' : 'TURN THE SOUND ON'))}</b><span>Reckless Raves on SoundCloud</span></div>
+      return frame('RADIO', `<div class="phcard"><small>NOW PLAYING</small><b>${esc(r.playing ? 'RECKLESS RADIO · DOUBLE R' : (r.failed ? 'RECKLESS BEAT (OFFLINE)' : 'TURN THE SOUND ON'))}</b><span>DOUBLE R RECORDS ON SOUNDCLOUD</span></div>
       <div class="phrowb"><button class="phbtn" data-act="sound">${esc(ctx.sound.label())}</button><button class="phbtn" data-act="skip">SKIP ›</button></div>
       <a class="phlink" href="${esc(r.link)}" target="_blank" rel="noopener">OPEN ON SOUNDCLOUD ↗</a>`); },
     crew: () => frame('CREW', `<div class="phlook"><img data-look="1" alt="YOUR CREW LOOK"/></div><div class="phcard"><small>CREW</small><b>${esc(ctx.crew().rank)}</b><span>${esc(ctx.crew().line)}</span></div>

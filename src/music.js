@@ -6,7 +6,7 @@ const SC_USER = 'https://api.soundcloud.com/users/1468076891'; // soundcloud.com
 export function createMusic({ onState } = {}) {
   let W = null, ready = false, playing = false, failed = false, want = false, vol = 0, title = '', link = SC_PROFILE, count = 0, tries = 0;
   // lock-screen / OS media controls get the same clean label (never the raw SoundCloud title)
-  const meta = () => { try { if ('mediaSession' in navigator && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: (title || 'RECKLESS RADIO').toUpperCase(), artist: 'RECKLESS RADIO', album: 'RECKLESS WORLD' }); } catch (e) { } };
+  const meta = () => { try { if ('mediaSession' in navigator && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: RADIO_LABEL, artist: 'DOUBLE R RECORDS', album: 'RECKLESS WORLD' }); } catch (e) { } };
   const st = () => onState && onState({ ready, playing, failed, title, link });
   function load() {
     if (W || failed) return;
@@ -20,7 +20,7 @@ export function createMusic({ onState } = {}) {
       const SCW = window.SC && window.SC.Widget; if (!SCW) { failed = true; st(); return; }
       W = SCW(fr); const E = SCW.Events;
       W.bind(E.READY, () => { ready = true; W.getSounds(s => { count = (s || []).length; if (want && count > 1) W.skip(Math.floor(Math.random() * count)); }); W.setVolume(vol); if (want) W.play(); st(); });
-      W.bind(E.PLAY, () => { playing = true; W.getCurrentSound(s => { if (s) { title = cleanTitle(s.title || '', s.user && s.user.username); link = s.permalink_url || SC_PROFILE; } meta(); st(); }); });
+      W.bind(E.PLAY, () => { playing = true; title = RADIO_LABEL; link = SC_PROFILE; meta(); st(); /* audit week 1 (Luke): no track titles anywhere in game, not even clean ones; the label never changes and the link is the label's profile */ });
       W.bind(E.PAUSE, () => { playing = false; st(); });
       W.bind(E.FINISH, () => { W.next(); });
       W.bind(E.ERROR, () => { if (++tries < 3) W.next(); else { failed = true; st(); } });
@@ -37,6 +37,7 @@ export function createMusic({ onState } = {}) {
   };
 }
 
+export const RADIO_LABEL = 'RECKLESS RADIO · DOUBLE R';
 // Luke: never show explicit track titles in game. Explicit titles become a clean label: artist + RECKLESS RADIO.
 // Normalise leetspeak (! 1 | -> i, 0 -> o, @ 4 -> a, $ 5 -> s, 3 -> e, 7 -> t), keep * as a wildcard letter, then match per word
 // from the word start (so Essex, Middlesex, Arsenal, Scunthorpe, Cocktail, Dicky pass) plus a few always-bad substrings.

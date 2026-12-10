@@ -382,7 +382,7 @@ async function start() {
   const AU = createAudio();
   const WX = Q.has('noweather') ? null : createWeather(scene, { low: LOW, lite: LITE, force: Q.has('rain') ? 'rain' : Q.has('norain') ? 'dry' : null, AU }); window.__rw.weather = WX;
   let npLast = '', muS = {};
-  const MU = createMusic({ onState: (m) => { muS = m; if (m.playing && m.title && m.title !== npLast) { npLast = m.title; if (!app.title) hud.note({ kicker: 'NOW PLAYING · RECKLESS FM', title: m.title.toUpperCase(), body: 'Reckless Raves on SoundCloud', type: 'radio' }); } AU.beatOff = m.playing; const np = document.getElementById('np'); if (np) { np.innerHTML = m.playing && m.title ? `♪ ${m.title.toUpperCase()} · RECKLESS RAVES ON SOUNDCLOUD` : (m.failed ? '♪ RECKLESS BEAT (SOUNDCLOUD UNAVAILABLE)' : ''); np.href = m.link; } } });
+  const MU = createMusic({ onState: (m) => { muS = m; if (m.playing && m.title && m.title !== npLast) { npLast = m.title; if (!app.title) hud.note({ kicker: 'NOW PLAYING', title: 'RECKLESS RADIO · DOUBLE R', body: 'DOUBLE R RECORDS ON SOUNDCLOUD', type: 'radio' }); } AU.beatOff = m.playing; const np = document.getElementById('np'); if (np) { np.innerHTML = m.playing ? '♪ RECKLESS RADIO · DOUBLE R' : (m.failed ? '♪ RECKLESS BEAT (RADIO OFFLINE)' : ''); /* never a track title */ np.href = m.link; } } });
   DANCE = createDance({ hud, AU, MU, isTouch, onPunch: (k) => { punch = Math.max(punch, k); buzz(k > 0.8 ? 18 : 8); } }); window.__rw.dance = DANCE;
   window.__rw.MU = MU; window.__rw.hud = hud; window.__rw.setDest = (d) => { DEST = d; routeT = 0; };
   const sndLbl = () => { const b = document.getElementById('sndBtn'); if (b) b.textContent = 'SOUND: ' + (AU.on ? 'ON' : 'OFF'); if (AU.on && !Q.has('nosc')) MU.start(); else MU.pause(); };
