@@ -373,3 +373,20 @@ html.rw-app #title .tc{margin-top:env(safe-area-inset-top)}
 .dance .dtiers{display:none;gap:6px;justify-content:center;margin:4px 0}.dance.pre .dtiers{display:flex}
 .dance .dtiers button{font:800 11px Unbounded,sans-serif;letter-spacing:.06em;padding:6px 10px;border:2px solid rgba(255,255,255,.5);background:rgba(0,0,0,.55);color:#fff;border-radius:4px}
 .dance .dtiers button.sel{background:#fff;color:#000;border-color:#fff}
+
+/* ---- audit week 1: one top-right HUD stack (status chips, objective, radio line, then ONE transient card) ----
+   Replaces the separately positioned .topright / .notes / .phpeekf, which overlapped on phones. Safe-area aware. */
+.tstack{position:absolute;z-index:6;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;width:min(340px,calc(100vw - 32px))}
+.tstack>.topright,.tstack>.notes{position:static!important;top:auto!important;left:auto!important;right:auto!important;transform:none!important;margin:0!important}
+.tstack>.topright{width:auto;max-width:100%}
+.tstack>.notes{width:100%!important;max-width:320px}
+.tstack .note.peek,.tstack .phpeekf{position:static!important;inset:auto!important;width:auto!important;transform:none!important;opacity:0;transition:opacity .25s;pointer-events:auto}
+.tstack .note.peek.on,.tstack .phpeekf.on{opacity:1}
+.tstack .np{max-width:100%}
+.hud.stamping .tstack{opacity:0;transition:opacity .3s}
+.is-touch .tstack{top:calc(max(10px,env(safe-area-inset-top)) + 50px);right:max(10px,env(safe-area-inset-right));width:min(320px,calc(100vw - 84px));gap:6px}
+.is-touch .tstack .note:nth-child(n+2){display:none}
+@media (pointer:coarse) and (orientation:landscape){
+  .is-touch .tstack{top:max(8px,env(safe-area-inset-top));right:calc(max(10px,env(safe-area-inset-right)) + 4px);width:min(300px,34vw)}
+  .is-touch .tstack .np{display:none}
+}

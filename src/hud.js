@@ -46,11 +46,10 @@ export function createHUD(app) {
   const hud = el('div', 'hud'); document.body.appendChild(hud);
   hud.innerHTML = `
   <div class="brand"><img src="${import.meta.env.BASE_URL}img/logo.png" alt="Reckless"/><div><b>RECKLESS WORLD</b><span>BELFAST</span></div></div>
-  <div class="topright"><div class="fps" id="fps">— FPS</div><div class="live" id="live"><i></i><span>RAVE MODE · DEMO</span> <a href="https://www.recklessraves.co.uk" target="_blank" rel="noopener">TICKETS</a></div><div class="heat" id="heat" title="HEAT"><i></i><i></i><i></i></div><div class="objective" id="objective"></div><a class="np" id="np" target="_blank" rel="noopener"></a></div>
+  <div class="tstack" id="tstack"><div class="topright"><div class="fps" id="fps">— FPS</div><div class="live" id="live"><i></i><span>RAVE MODE · DEMO</span> <a href="https://www.recklessraves.co.uk" target="_blank" rel="noopener">TICKETS</a></div><div class="heat" id="heat" title="HEAT"><i></i><i></i><i></i></div><div class="objective" id="objective"></div><a class="np" id="np" target="_blank" rel="noopener"></a></div><div class="notes" id="notes"></div><div class="tslot" id="tslot"></div></div>
   <div class="mapwrap"><canvas id="minimap" width="220" height="220"></canvas><canvas id="stam" width="240" height="240"></canvas><div class="street" id="street"></div><div class="district" id="district"></div><div class="gps" id="gps"></div></div>
   <div class="prompt" id="prompt"></div>
   <div class="toast" id="toast"></div>
-  <div class="notes" id="notes"></div>
   <div class="mtitle" id="mtitle"><div class="lb t"></div><div class="lb b"></div><div class="mtb"><small></small><b></b></div></div>
   <div class="hints" id="hints"></div>
   <div class="stamp" id="stamp"><div class="lb t"></div><div class="lb b"></div><div class="sbody"><div class="stitle"></div><div class="ssub"></div><div class="slines"></div></div></div>
@@ -71,15 +70,21 @@ export function createHUD(app) {
     hud, $, close, isOpen,
     filters: () => FIL, setFilter(k, v) { FIL[k] = v; localStorage.setItem(FK, JSON.stringify(FIL)); },
     // world/crew/radio notifications (top-right stack, max 3) — research/game-design.md 1.8
+    // audit week 1: ONE queue for every transient card (world/crew/radio notes and phone message peeks).
+    // Touch: one card at a time in the stack slot under the status chips (safe-area aware, portrait + landscape); desktop: up to 3.
+    stackPush(node, ms = 4500, { onShow } = {}) {
+      const Q = api._q || (api._q = []); Q.push({ node, ms, onShow }); api._pump(); return node; },
+    _pump() { const Q = api._q || []; const box = $('notes'); const max = document.body.classList.contains('is-touch') ? 1 : 3;
+      while (Q.length && box.children.length < max) { const { node, ms, onShow } = Q.shift(); box.prepend(node); requestAnimationFrame(() => node.classList.add('on')); onShow && onShow();
+        setTimeout(() => { node.classList.remove('on'); node.classList.add('off'); setTimeout(() => { node.remove(); api._pump(); }, 320); }, ms); } },
     note({ kicker = 'RECKLESS', title = '', body = '', type = '', hold } = {}) {
-      const box = $('notes'); const n = el('div', 'note' + (type ? ' ' + type : ''));
+      const n = el('div', 'note' + (type ? ' ' + type : ''));
       const tm = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
       n.innerHTML = `<div class="nk"><span></span><i>${tm}</i></div><div class="nt"></div>${body ? '<div class="nb"></div>' : ''}`;
       n.querySelector('.nk span').textContent = kicker; n.querySelector('.nt').textContent = title; if (body) n.querySelector('.nb').textContent = body;
-      box.prepend(n); while (box.children.length > 3) box.lastChild.remove();
-      requestAnimationFrame(() => n.classList.add('on'));
-      const h = hold ?? (type === 'radio' ? 4 : 5); setTimeout(() => { n.classList.remove('on'); n.classList.add('off'); setTimeout(() => n.remove(), 320); }, h * 1000);
-      return n;
+      const h = hold ?? (type === 'radio' ? 4 : 5);
+      if (type === 'radio' && (api._q || []).some(q => q.node.classList.contains('radio'))) return n; // never queue two radio cards
+      return api.stackPush(n, h * 1000);
     },
     // record-stamp moment for a finished activity (1.9): letterbox, big title, breakdown lines, ~5 s. Never prints XP.
     stamp({ title = 'MISSION PASSED', sub = '', lines = [], fail = false } = {}) {

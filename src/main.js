@@ -590,7 +590,7 @@ async function start() {
     crew: () => CREW.account ? { rank: 'CREW LEVEL ' + CR.playerLevel(CREW.xp), line: 'Signed in. Your crew rank unlocks wardrobe pieces.' } : { rank: 'SIGNED OUT', line: 'Sign in with your crew email to wear unlocked pieces.' },
     onAct: (a) => { if (a === 'lights') { app.key('l'); return true; } return false; },
     sens: { get: () => SENS, set: (v) => { SENS = v; localStorage.setItem('rw.sens', String(v)); } },
-    setDest: setDestP, onUnread: (n) => { const b = document.getElementById('tPhoneN'); if (b) { b.textContent = n || ''; b.classList.toggle('on', n > 0); } } });
+    stack: (node, ms) => hud.stackPush(node, ms), setDest: setDestP, onUnread: (n) => { const b = document.getElementById('tPhoneN'); if (b) { b.textContent = n || ''; b.classList.toggle('on', n > 0); } } });
   app.wheel = createWheel({ root: uiRoot, run: (id) => {
     if (id === 'phone') return app.key('phone');
     if (id === 'radio') { if (!AU.on) app.key('n'); else MU.next(); return; }

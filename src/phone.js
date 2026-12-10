@@ -107,7 +107,9 @@ export function createPhone(ctx) {
     text(m) { msgs.unshift({ from: 'RECKLESS', t: clock(), ...m }); unread++; ctx.onUnread && ctx.onUnread(unread); buzz([20, 40, 20]);
       if (S.open) return render();
       const pk = document.createElement('button'); pk.className = 'phpeekf'; pk.innerHTML = `<small>RECKLESS · ${clock()}</small><b>${esc(m.title)}</b><span>${esc(m.body)}</span>`;
-      ctx.root.appendChild(pk); requestAnimationFrame(() => pk.classList.add('on')); pk.onclick = () => { pk.remove(); api.open('msgs'); unread = 0; ctx.onUnread && ctx.onUnread(0); };
+      pk.onclick = () => { pk.remove(); api.open('msgs'); unread = 0; ctx.onUnread && ctx.onUnread(0); };
+      if (ctx.stack) { pk.classList.add('note', 'peek'); return ctx.stack(pk, 4500); } // audit week 1: same queue + slot as the HUD notes, no overlap
+      ctx.root.appendChild(pk); requestAnimationFrame(() => pk.classList.add('on'));
       setTimeout(() => { pk.classList.remove('on'); setTimeout(() => pk.remove(), 300); }, 4500); },
   };
   return api;
