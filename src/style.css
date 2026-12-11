@@ -390,3 +390,9 @@ html.rw-app #title .tc{margin-top:env(safe-area-inset-top)}
   .is-touch .tstack{top:max(8px,env(safe-area-inset-top));right:calc(max(10px,env(safe-area-inset-right)) + 4px);width:min(300px,34vw)}
   .is-touch .tstack .np{display:none}
 }
+/* week 1: landscape phones put the single card slot top-centre, between the brand and the status chips, so it never covers the right-hand buttons */
+@media (pointer:coarse) and (orientation:landscape){
+  .is-touch .tstack>.notes{position:fixed!important;top:max(8px,env(safe-area-inset-top))!important;left:calc(50% + 40px)!important;transform:translateX(-50%)!important;width:min(300px,34vw)!important}
+}
+/* week 1: TAP TO ENTER keeps its contrast over the lit street on the phone title */
+.is-touch #title #play{background:rgba(0,0,0,.6)}
