@@ -47,7 +47,7 @@ export function createPhone(ctx) {
       return frame('SETTINGS', `<div class="phcard"><small>QUALITY</small><div class="phrowb">${['low', 'med', 'high'].map(n => `<button class="phbtn${q === n ? ' on' : ''}" data-q="${n}">${n.toUpperCase()}</button>`).join('')}</div></div>
       <div class="phrowb"><button class="phbtn" data-act="sound">${esc(ctx.sound.label())}</button><button class="phbtn" data-act="credits">CREDITS</button></div>${window.ReactNativeWebView && document.documentElement.classList.contains('rw-app') ? '<div class="phrowb"><button class="phbtn" data-act="appClose">CLOSE GAME</button></div>' : ''}
       <div class="phcard"><small>LOOK SENSITIVITY</small><div class="phrowb"><button class="phbtn" data-act="sensDn">−</button><b class="phval">${ctx.sens ? ctx.sens.get().toFixed(2) + '×' : ''}</b><button class="phbtn" data-act="sensUp">+</button></div><div class="phbar"><i style="width:${ctx.sens ? (ctx.sens.get() - 0.5) / 1.5 * 100 : 0}%"></i></div></div>
-      <div class="phrowb"><button class="phbtn${haptics.on ? ' on' : ''}" data-act="haptics">HAPTICS ${haptics.on ? 'ON' : 'OFF'}</button></div>
+      <div class="phrowb"><button class="phbtn${haptics.on ? ' on' : ''}" data-act="haptics">HAPTICS ${haptics.on ? 'ON' : 'OFF'}</button>${ctx.flash ? `<button class="phbtn${ctx.flash.get() ? ' on' : ''}" data-act="flash">${ctx.flash.label()}</button>` : ''}</div>
       <p class="phfine">Map data © OpenStreetMap contributors. Terrain: LiDAR open data. Full credits in CREDITS.</p>`); },
     camera: () => { const H = ctx.hunt ? ctx.hunt() : []; const n = H.filter(h => h.done).length;
       return frame('CAMERA', `<div class="phcard"><small>PHOTO HUNT</small><b>${n} / ${H.length}</b><span>Frame a landmark in the middle of the viewfinder, clear line of sight, and shoot.</span></div>
@@ -86,6 +86,7 @@ export function createPhone(ctx) {
     if (a === 'fdStart') { api.close(); return ctx.missions.startFlyers(); }
     if (a === 'fdCancel') { ctx.missions.cancel('fd'); return render(); }
     if (a === 'sensDn' || a === 'sensUp') { ctx.sens.set(Math.max(0.5, Math.min(2, Math.round((ctx.sens.get() + (a === 'sensUp' ? 0.25 : -0.25)) * 100) / 100))); return render(); }
+    if (a === 'flash' && ctx.flash) { ctx.flash.set(!ctx.flash.get()); return render(); }
     if (a === 'haptics') { haptics.on = !haptics.on; localStorage.setItem('rw.haptics', haptics.on ? '1' : '0'); buzz(10); return render(); }
     if (a === 'sound') { ctx.sound.toggle(); return setTimeout(render, 50); }
     if (a === 'skip') { ctx.skip(); return setTimeout(render, 600); }

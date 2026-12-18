@@ -3,12 +3,20 @@
   "status": "live",
   "status_note": "LIVE since 2026-11-21 (Luke: 'Turn everyone on, app is finished too', 12:47). XP counts from 2026-11-21 00:00 Europe/London; everyone started at 0.",
   "owner": "RECKLESS CREW LOYALTY (writes this file); APP DEV + RECKLESS WORLD read it, never edit",
-  "updated_at": "2026-11-21T12:50:00Z",
+  "updated_at": "2026-12-17T12:20:00Z",
   "account_key": "email, trimmed + lowercased",
   "launch": {
     "xp_start_instant_utc": "2026-11-21T00:00:00Z",
     "timezone": "Europe/London",
     "everyone_starts_at": 0
+  },
+  "day1": {
+    "id": "day1",
+    "name": "DAY 1 CREW",
+    "from": "2026-11-21T00:00:00Z",
+    "to": "2026-11-28T00:00:00Z",
+    "timezone": "Europe/London",
+    "rule": "badge for anyone who signs in at or after from and before to; 7 days from the 21 Nov live launch (same length as the old 23\u201330 Nov window)"
   },
   "xp_rates": {
     "skiddle_ticket": {
@@ -246,14 +254,16 @@
     "slots": [
       "top",
       "outer",
-      "legs"
+      "legs",
+      "head"
     ],
     "unlock_rule": "piece is wearable if player level >= unlock_level OR piece id is in the ledger owned_items for that email (bought it on recklessraves.co.uk)",
     "server_must_validate": "PUT /api/crew must drop any fit piece the player has not unlocked; on read, locked pieces are removed before rendering",
     "starter_fit": {
       "top": "skate-tee",
       "outer": null,
-      "legs": "barrel-jeans"
+      "legs": "barrel-jeans",
+      "head": null
     },
     "items": [
       {
@@ -611,6 +621,14 @@
           ],
           "seen_in_orders": false
         }
+      },
+      {
+        "id": "santa-hat",
+        "name": "SANTA HAT",
+        "slot": "head",
+        "unlock_level": null,
+        "grant_only": true,
+        "source": "advent-calendar-2026"
       }
     ]
   },

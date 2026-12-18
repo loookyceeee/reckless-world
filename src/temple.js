@@ -160,7 +160,9 @@ function signTex(scene, txt, fg, bg, w = 256, h = 96, font = 'bold 60px "DM Sans
   c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = fg; c.font = font; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, w / 2, h / 2 + 2); t.update(); return t;
 }
 
-export function buildTempleInterior(scene, { glow, low = false, makeDancer, bakeCrowd }) {
+export function buildTempleInterior(scene, opts) {
+  if (opts.gfx) return opts.gfx.buildTemple(scene, opts); // GFX NEXT (?gfx=next only)
+  const { glow, low = false, makeDancer, bakeCrowd } = opts;
   const root = new TransformNode('templeInt', scene); root.position.copyFrom(OFF);
   const R = rng(9);
   const NW = 5, AW = 9.6, LZ = 40, CH = 46; // nave half-width (column line), aisle outer, nave length, chancel back wall
@@ -409,6 +411,7 @@ export function buildTempleInterior(scene, { glow, low = false, makeDancer, bake
 }
 
 export function setTempleMode(T, scene, mode) {
+  if (T.gfxNext) return T.gfxNext.setMode(mode);
   T.mode = mode; const day = mode === 'day'; const M = T.meshes;
   M.shaftMesh.setEnabled(day); M.hazes.forEach(h => h.setEnabled(!day)); M.beams.forEach(b => b.m.setEnabled(!day));
   M.crowd.forEach(m => m.setEnabled(!day)); M.wash.setEnabled(!day); M.halo.setEnabled(!day);
@@ -427,6 +430,7 @@ export function setTempleMode(T, scene, mode) {
 
 const m4 = new Matrix(), q4 = new Quaternion(), v4 = new Vector3(), s4 = new Vector3();
 export function updateTempleInterior(T, t, dt) {
+  if (T.gfxNext) return T.gfxNext.update(t, dt);
   if (T.mode === 'day') return;
   const beat = t * 140 / 60, ph = beat % 1, kick = Math.exp(-ph * 5);
   const M = T.meshes;
