@@ -396,3 +396,6 @@ html.rw-app #title .tc{margin-top:env(safe-area-inset-top)}
 }
 /* week 1: TAP TO ENTER keeps its contrast over the lit street on the phone title */
 .is-touch #title #play{background:rgba(0,0,0,.6)}
+
+/* overnight-vignette */
+body.is-touch::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(0,0,0,0.42) 100%); }

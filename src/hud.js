@@ -96,6 +96,9 @@ export function createHUD(app) {
     },
     // mission intro (1.9): letterbox, kicker, display title, hold 2.4 s, then the objective slot takes over
     mtitle({ kicker = 'NEW ACTIVITY', title = '', red = false } = {}) {
+      if (document.body.classList.contains('is-touch')) {
+        return api.note({ kicker, title, type: red ? 'alert' : '', hold: 3.4 });
+      }
       const M = $('mtitle'); M.className = 'mtitle' + (red ? ' red' : ''); M.querySelector('small').textContent = kicker; M.querySelector('b').textContent = title;
       void M.offsetWidth; M.classList.add('on'); clearTimeout(api._mt); api._mt = setTimeout(() => { M.classList.add('out'); setTimeout(() => { M.className = 'mtitle'; }, 500); }, 2800);
     },

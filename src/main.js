@@ -111,17 +111,18 @@ async function start() {
   const moon = new DirectionalLight('moon', new Vector3(-0.4, -0.8, 0.5), scene); moon.intensity = 0.56; moon.diffuse = hex('#c0d2ff'); moon.specular = new Color3(0.45, 0.48, 0.62);
   let DANCE = null, COL = null, SEAT = null, punch = 0;
   const cam = new FreeCamera('cam', new Vector3(0, 5, -10), scene); cam.minZ = 0.1; cam.maxZ = LITE ? 1400 : isTouch ? 2200 : 5000; /* was 900: long streets (Donegall) and high aerials clipped to a hard void */ cam.fov = 0.82; cam.inputs.clear(); /* was 0.95: tighter FOV + closer arm so the avatar is readable, not a small pale figure */ const cam0 = cam;
-  let glow = null; if (!LOW && !Q.has('noglow')) { try { glow = new GlowLayer('glow', scene, { mainTextureRatio: 0.35, blurKernelSize: 32 }); glow.intensity = 0.5; } catch (e) { console.warn('glow off', e); glow = null; } }
+  let glow = null; if (!LOW && !Q.has('noglow')) { try { glow = new GlowLayer('glow', scene, { mainTextureRatio: 0.35, blurKernelSize: 32 }); glow.intensity = 0.58; } catch (e) { console.warn('glow off', e); glow = null; } }
   // cinematic pipeline: gentle bloom, ACES filmic tone mapping, contrast grade, vignette, light grain, FXAA (+ SSAO on ?ssao)
   let pipe = null, SSAO = null;
   if (!SAFE && !LITE && !Q.has('nopost')) try {
     pipe = new DefaultRenderingPipeline('cine', true, scene, [cam0]);
-    pipe.fxaaEnabled = !!(LOW || LITE || isTouch); pipe.bloomEnabled = !LOW; pipe.bloomThreshold = 0.88; pipe.bloomWeight = 0.2; pipe.bloomKernel = 32; pipe.bloomScale = 0.5;
+    pipe.fxaaEnabled = !!(LOW || LITE || isTouch); pipe.bloomEnabled = !LOW; pipe.bloomThreshold = 0.78; pipe.bloomWeight = 0.28; pipe.bloomKernel = 40; pipe.bloomScale = 0.5;
     try { if (!isTouch && !LITE && !LOW) pipe.samples = 4; } catch (e) { } /* desktop: MSAA instead of FXAA so the avatar is not smeared */
-    pipe.imageProcessingEnabled = true; const ip = pipe.imageProcessing; ip.toneMappingEnabled = true; ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES; ip.exposure = 1.4; ip.contrast = 1.1;
-    ip.vignetteEnabled = true; ip.vignetteWeight = 2.2; ip.vignetteColor = new Color4(0, 0, 0, 0); ip.vignetteStretch = 0.2;
-    ip.colorCurvesEnabled = true; const cc = new ColorCurves(); cc.globalSaturation = -4; cc.shadowsHue = 215; cc.shadowsDensity = 22; cc.shadowsSaturation = 35; cc.highlightsHue = 40; cc.highlightsDensity = 6; cc.highlightsSaturation = 8; ip.colorCurves = cc;
-    pipe.grainEnabled = !LOW; pipe.grain.intensity = 6; pipe.grain.animated = true;
+    pipe.imageProcessingEnabled = true; const ip = pipe.imageProcessing; ip.toneMappingEnabled = true; ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES; ip.exposure = 1.38; ip.contrast = 1.16;
+    ip.vignetteEnabled = true; ip.vignetteWeight = 2.6; ip.vignetteColor = new Color4(0, 0, 0, 0); ip.vignetteStretch = 0.24;
+    ip.colorCurvesEnabled = true; const cc = new ColorCurves(); cc.globalSaturation = -6; cc.shadowsHue = 218; cc.shadowsDensity = 26; cc.shadowsSaturation = 38; cc.highlightsHue = 38; cc.highlightsDensity = 8; cc.highlightsSaturation = 10; ip.colorCurves = cc;
+    const redMot = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    pipe.grainEnabled = !LOW && !redMot; pipe.grain.intensity = 5; pipe.grain.animated = !redMot;
     // SSAO (desktop high tier by default; ?nossao off, ?ssao forces it): soft contact shadows in doorways, kerbs and crowds
     if ((!isTouch && !Q.has('nossao')) || Q.has('ssao')) { try { SSAO = new SSAO2RenderingPipeline('ssao', scene, { ssaoRatio: 0.5, blurRatio: 0.5 }, [cam0]); SSAO.radius = 1.4; SSAO.totalStrength = 1.0; SSAO.base = 0.12; SSAO.samples = 12; SSAO.maxZ = 220; SSAO.expensiveBlur = true; SSAO._rwOn = true; } catch (e) { SSAO = null; console.warn('ssao', e); } }
   } catch (e) { console.warn('pipeline', e); }
@@ -562,7 +563,7 @@ async function start() {
     fpsT += dt; if (fpsT > 0.5) { fpsT = 0; hud.fps(Math.round(engine.getFps())); }
     if (STREAM && !app.inside) { const sp = app.title ? cam.position : P; STREAM.update(dt, sp.x, sp.z); }
     cullT -= dt; if (culler && cullT <= 0 && !app.inside) { cullT = 0.25;
-      if (LITE && window.__rw.inst && !Q.has('nogov')) { if (!app._dcObs) app._dcObs = scene.onAfterRenderObservable.add(() => { app._dc = window.__rw.inst.drawCallsCounter.current; }); const dc = app._dc || 0; /* read after render: mid-frame the counter is 0 */ app.liteK = app.liteK || 1; if (dc > 112) app.liteK = Math.max(0.35, app.liteK - 0.07); else if (dc < 92) app.liteK = Math.min(1, app.liteK + 0.02); } // audit week 1: LITE draw-call governor (≤120 budget; landscape phones saw 151)
+      if (LITE && window.__rw.inst && !Q.has('nogov')) { if (!app._dcObs) app._dcObs = scene.onAfterRenderObservable.add(() => { app._dc = window.__rw.inst.drawCallsCounter.current; }); const dc = app._dc || 0; /* read after render: mid-frame the counter is 0 */ if (app.liteK == null) app.liteK = innerWidth > innerHeight ? 0.62 : 1; if (dc > 110) app.liteK = Math.max(0.32, app.liteK - 0.12); else if (dc < 88) app.liteK = Math.min(innerWidth > innerHeight ? 0.85 : 1, app.liteK + 0.02); } // audit week 1: LITE draw-call governor (≤120 budget; landscape phones saw 151)
       culler.setDist(app.title && !TITLE_ORBIT ? 900 : TIERS[tier].dist * (LITE ? (app.liteK || 1) : 1)); culler.update(cam.position); if (MID) MID.update(cam.position, app.title && !TITLE_ORBIT ? 700 : TIERS[tier].mid); WET.update(cam.position); const pd = TIERS[tier].dist * 0.3; for (const p of traffic.peds) { const on = Math.hypot(p.av.root.position.x - cam.position.x, p.av.root.position.z - cam.position.z) < pd; if (p._on !== on) { p._on = on; p.av.root.setEnabled(on); } } }
     if (!app.title && !app.inside && autoTier) { tierT += engine.getDeltaTime() / 1000; tierF.push(engine.getFps()); if (tierT > 4) { const avg = tierF.reduce((a, b) => a + b, 0) / tierF.length; tierF = []; tierT = 0;
       const order = ['low', 'med', 'high'], i = order.indexOf(tier); if (avg < 24 && i > 0) setTier(order[i - 1]); else if (avg > 55 && i < (LITE ? 1 : 2) && !tierUp) { tierUp = true; setTier(order[i + 1]); } } }
