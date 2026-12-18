@@ -104,11 +104,11 @@ async function start() {
   engine.setHardwareScalingLevel(SAFE ? 2 : LOW ? 1.5 : 1 / Math.min(1.5, devicePixelRatio || 1));
   if (isTouch || LITE) try { const caps = engine.getCaps(); caps.maxTextureSize = Math.min(caps.maxTextureSize, LITE ? 512 : 1024); caps.maxCubemapTextureSize = Math.min(caps.maxCubemapTextureSize, LITE ? 256 : 512); } catch (e) {} // G: phones resize anything bigger than 1024 px on upload (GPU memory guard for future packs)
   const scene = new Scene(engine); scene.skipPointerMovePicking = true;
-  const NIGHT = new Color4(0.07, 0.075, 0.14, 1);
-  scene.clearColor = NIGHT; scene.ambientColor = new Color3(0.2, 0.2, 0.25);
-  scene.fogMode = Scene.FOGMODE_EXP2; scene.fogDensity = 0.0028; scene.fogColor = new Color3(0.1, 0.105, 0.17);
-  const hemi = new HemisphericLight('hemi', new Vector3(0.1, 1, 0.2), scene); hemi.intensity = 1.0; hemi.diffuse = hex('#9aa6cc'); hemi.groundColor = hex('#2a2426'); hemi.specular = new Color3(0.2, 0.2, 0.3);
-  const moon = new DirectionalLight('moon', new Vector3(-0.4, -0.8, 0.5), scene); moon.intensity = 0.45; moon.diffuse = hex('#b8c4ff'); moon.specular = new Color3(0.3, 0.3, 0.4);
+  const NIGHT = new Color4(0.035, 0.04, 0.078, 1);
+  scene.clearColor = NIGHT; scene.ambientColor = new Color3(0.11, 0.115, 0.16);
+  scene.fogMode = Scene.FOGMODE_EXP2; scene.fogDensity = 0.0036; scene.fogColor = new Color3(0.055, 0.06, 0.105);
+  const hemi = new HemisphericLight('hemi', new Vector3(0.1, 1, 0.2), scene); hemi.intensity = 0.72; hemi.diffuse = hex('#889cd0'); hemi.groundColor = hex('#14121a'); hemi.specular = new Color3(0.25, 0.28, 0.38);
+  const moon = new DirectionalLight('moon', new Vector3(-0.4, -0.8, 0.5), scene); moon.intensity = 0.56; moon.diffuse = hex('#c0d2ff'); moon.specular = new Color3(0.45, 0.48, 0.62);
   let DANCE = null, COL = null, SEAT = null, punch = 0;
   const cam = new FreeCamera('cam', new Vector3(0, 5, -10), scene); cam.minZ = 0.1; cam.maxZ = LITE ? 1400 : isTouch ? 2200 : 5000; /* was 900: long streets (Donegall) and high aerials clipped to a hard void */ cam.fov = 0.82; cam.inputs.clear(); /* was 0.95: tighter FOV + closer arm so the avatar is readable, not a small pale figure */ const cam0 = cam;
   let glow = null; if (!LOW && !Q.has('noglow')) { try { glow = new GlowLayer('glow', scene, { mainTextureRatio: 0.35, blurKernelSize: 32 }); glow.intensity = 0.5; } catch (e) { console.warn('glow off', e); glow = null; } }
@@ -134,8 +134,8 @@ async function start() {
   const crewCfgP = CR.loadCrewConfig(); CR.loadAvatarManifest(); window.__rw.crewArt = () => CR.avatarArtSource(); window.__rw.CR = CR; // loyalty's ranks/unlocks/starter fit, fetched while the city builds
   const city = await buildCity(scene, { low: LOW, lite: LITE }); bar(55);
   const MID = HIQ_K && !Q.has('nomid') ? await buildMidkit(scene, city.root, { base: import.meta.env.BASE_URL }).catch(e => { console.warn('midkit', e); return null; }) : null; window.__rw.mid = MID; // desktop: Kenney mid-distance street fill (chunked + culled with the city)
-  const HIQ = !isTouch && !LOW && !Q.has('nowet'); const SKY = buildSky(scene, { low: LOW, hi: HIQ }); scene.__env = SKY.env; if (HIQ) applyWetAsphalt(scene);
-  applyWet(scene, SKY.env, { roads: [0.5, 0.02, 0.04, 2.5], puddle: [1.0, 0.4, 0.3, 1.6], markings: [0.3, 0.02], pavement: [0.12, 0.0, 0.02, 3.5] });
+  const HIQ = !isTouch && !LOW && !Q.has('nowet'); const SKY = buildSky(scene, { low: LOW, hi: HIQ }); scene.__env = SKY.env; if (!Q.has('nowet')) applyWetAsphalt(scene);
+  applyWet(scene, SKY.env, { roads: [0.85, 0.08, 0.08, 2.0], puddle: [1.0, 0.55, 0.35, 1.4], markings: [0.42, 0.05], pavement: [0.34, 0.03, 0.05, 2.6], cobbles: [0.58, 0.05, 0.06, 2.1] });
   // perf: split merged + thin-instanced static city meshes into 96 m cells, freeze them, distance-cull per tier
   const STREAM = Q.has('nostream') ? null : await createStream(scene, city, { base: import.meta.env.BASE_URL, lite: LITE, radius: LITE ? 150 : 650, drop: LITE ? 400 : 950 }).catch(e => { console.warn('stream', e); return null; }); window.__rw.STREAM = STREAM;
   const culler = Q.has('nochunk') ? null : chunkStatic(city.root, { expand: !(isTouch || Q.has('noexpand')) || Q.has('expand'), cell: Number(Q.get('cell')) || 128, skip: [...city.beacons.map(b => b.m.name), /^midkit/] });
@@ -373,7 +373,7 @@ async function start() {
   const exitTemple = async () => fadeTo(async () => {
     app.inside = false; T.root.setEnabled(false); Object.values(T.lights).forEach(l => l.setEnabled(false)); cityLights.forEach(l => l.setEnabled(true)); if (glow) glow.intensity = 0.5; if (pipe) pipe.imageProcessing.exposure = 1.4;
     city.root.setEnabled(true); carSrc(true); SKY.sky.setEnabled(true); FL.setEnabled(true); WET.setEnabled(true); traffic.cars.forEach(c => c.node.setEnabled(true)); traffic.parked.forEach(c => c.node.setEnabled(true)); traffic.peds.forEach(p => { p.av.root.setEnabled(true); p._on = undefined; });
-    scene.clearColor = NIGHT; scene.fogDensity = 0.0028; scene.fogColor = new Color3(0.1, 0.105, 0.17); hud.interior(false);
+    scene.clearColor = NIGHT; scene.fogDensity = 0.0036; scene.fogColor = new Color3(0.055, 0.06, 0.105); hud.interior(false);
     const d = DOOR || { x: ext.doorPos.x - Math.sin(ext.yaw) * 2.5, z: ext.doorPos.z - Math.cos(ext.yaw) * 2.5, heading: ext.yaw + Math.PI };
     P.x = d.x; P.z = d.z; P.heading = d.heading; C.yaw = P.heading; C.pitch = 0.18; C.dist = 4.2;
     const was = T; T = null; if (GFX && was && was.gfxNext) GFX.exit(was);
@@ -526,7 +526,7 @@ async function start() {
     // world updates
     if (COL) { COL.update(P, t, app.inside); COL.frameHint(cam); }
     if (DANCE) DANCE.update(dt, t); punch = Math.max(0, punch - dt * 3.5); if (glow && app.inside) glow.intensity = 0.55 + punch * 0.9; if (pipe && app.inside) pipe.imageProcessing.exposure = (T.club ? 1.7 : 2.0) + punch * 0.35;
-    if (WX) { const wk = WX.update(dt, cam, { inside: app.inside }); if (!app.inside) scene.fogDensity = 0.0028 * (1 + 0.6 * wk); } 
+    if (WX) { const wk = WX.update(dt, cam, { inside: app.inside }); if (!app.inside) scene.fogDensity = 0.0036 * (1 + 0.6 * wk); } 
     if (!app.inside) { updateCity(city, t); updateLandmarks(LM, t); updateTempleExterior(ext, t, app.live); traffic.dancingNow = !!(P.dancing || autoDance || (DANCE && DANCE.active())); updateTraffic(traffic, dt, P, t); templeRing.rotation.y += dt; templeRing.scaling.setAll(1 + 0.06 * Math.sin(t * 4)); }
     else if (T.club) updateClub(T, t, dt, getCV()); else updateTempleInterior(T, t, dt), T.dancers.forEach(dn => animateAvatar(dn, dt, { dancing: true }));
     // interaction prompts

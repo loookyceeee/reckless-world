@@ -23,44 +23,92 @@ function windowTextures(scene) {
   const N = 512, C = 8, cs = N / C; const R = rng(7);
   const d = new DynamicTexture('win-d', N, scene, true), e = new DynamicTexture('win-e', N, scene, true);
   const cd = d.getContext(), ce = e.getContext();
-  cd.fillStyle = '#e8e4e0'; cd.fillRect(0, 0, N, N); ce.fillStyle = '#000'; ce.fillRect(0, 0, N, N);
+  // Gritty wet Belfast masonry / brick base with mortar courses and vertical rain-streaking
+  cd.fillStyle = '#9e9790'; cd.fillRect(0, 0, N, N); ce.fillStyle = '#000'; ce.fillRect(0, 0, N, N);
+  for (let y = 0; y < N; y += 8) {
+    const off = ((y / 8) | 0) % 2 ? 12 : 0;
+    for (let x = -12; x < N; x += 24) {
+      const v = 132 + ((R() * 44) | 0);
+      cd.fillStyle = `rgb(${v},${v - 6},${v - 11})`;
+      cd.fillRect(x + off + 1, y + 1, 22, 6);
+    }
+  }
+  // Subtle damp rain-weathering vertical streaks
+  for (let k = 0; k < 48; k++) {
+    const sx = R() * N, sw = 3 + R() * 14, sh = 40 + R() * 180, sy = R() * (N - sh);
+    cd.fillStyle = `rgba(18,20,28,${(0.06 + R() * 0.12).toFixed(3)})`;
+    cd.fillRect(sx, sy, sw, sh);
+  }
   for (let i = 0; i < C; i++) for (let j = 0; j < C; j++) {
     const x = i * cs, y = j * cs;
-    if (j === C - 1) { // ground floor: shopfront bay with fascia sign + lit glass (procedural facade)
-      const SIG = ['#e8433a', '#ffffff', '#2fb36b', '#f2b134', '#3a7bd5', '#d6336c', '#111111', '#ff7a1a'];
-      const sc = SIG[Math.floor(R() * SIG.length)]; const shop = R() < 0.7;
-      cd.fillStyle = '#3b3a3f'; cd.fillRect(x, y, cs, cs);
-      if (shop) {
-        cd.fillStyle = sc; cd.fillRect(x + 2, y + 4, cs - 4, cs * 0.18); ce.fillStyle = sc; ce.globalAlpha = 0.75; ce.fillRect(x + 2, y + 4, cs - 4, cs * 0.18); ce.globalAlpha = 1;
-        cd.fillStyle = sc === '#ffffff' ? '#222' : '#fff'; for (let k = 0; k < 4; k++) cd.fillRect(x + 10 + k * 11, y + 9, 7, cs * 0.18 - 10);
-        const g = ce.createLinearGradient(0, y + cs * 0.3, 0, y + cs); g.addColorStop(0, '#ffd9a0'); g.addColorStop(1, '#a0602a');
-        ce.fillStyle = g; ce.globalAlpha = 0.35 + 0.4 * R(); ce.fillRect(x + 5, y + cs * 0.3, cs - 10, cs * 0.66); ce.globalAlpha = 1;
-        cd.fillStyle = '#d9cbb0'; cd.fillRect(x + 5, y + cs * 0.3, cs - 10, cs * 0.66);
-        cd.fillStyle = '#2a2a2e'; cd.fillRect(x + cs / 2 - 2, y + cs * 0.3, 4, cs * 0.66);
-      } else { cd.fillStyle = '#5a5e6a'; cd.fillRect(x + cs * 0.3, y + cs * 0.25, cs * 0.4, cs * 0.75); cd.fillStyle = '#20232c'; cd.fillRect(x + cs * 0.34, y + cs * 0.3, cs * 0.32, cs * 0.7); }
+    if (j === C - 1) { // ground floor: late-night shopfronts, corrugated shutters, and monochrome Reckless poster walls
+      const SIG = ['#d92b3a', '#f0f0f0', '#238c57', '#d89b28', '#2f65b8', '#b8285c', '#101014', '#e06818'];
+      const sc = SIG[Math.floor(R() * SIG.length)]; const roll = R();
+      cd.fillStyle = '#24242a'; cd.fillRect(x, y, cs, cs);
+      if (roll < 0.48) { // lit late-night shopfront
+        cd.fillStyle = sc; cd.fillRect(x + 2, y + 4, cs - 4, cs * 0.18);
+        ce.fillStyle = sc; ce.globalAlpha = 0.8; ce.fillRect(x + 2, y + 4, cs - 4, cs * 0.18); ce.globalAlpha = 1;
+        cd.fillStyle = sc === '#f0f0f0' ? '#111' : '#fff';
+        for (let k = 0; k < 4; k++) cd.fillRect(x + 10 + k * 11, y + 9, 7, cs * 0.18 - 10);
+        const g = ce.createLinearGradient(0, y + cs * 0.3, 0, y + cs);
+        g.addColorStop(0, '#ffd088'); g.addColorStop(1, '#7a4018');
+        ce.fillStyle = g; ce.globalAlpha = 0.32 + 0.36 * R(); ce.fillRect(x + 5, y + cs * 0.3, cs - 10, cs * 0.66); ce.globalAlpha = 1;
+        cd.fillStyle = '#9e8e74'; cd.fillRect(x + 5, y + cs * 0.3, cs - 10, cs * 0.66);
+        cd.fillStyle = '#18181d'; cd.fillRect(x + cs / 2 - 2, y + cs * 0.3, 4, cs * 0.66);
+      } else if (roll < 0.76) { // corrugated roller shutter (gritty Belfast night street)
+        cd.fillStyle = '#32343c'; cd.fillRect(x + 4, y + 6, cs - 8, cs - 8);
+        for (let sy = y + 8; sy < y + cs - 2; sy += 4) {
+          cd.fillStyle = sy % 8 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.32)';
+          cd.fillRect(x + 4, sy, cs - 8, 2);
+        }
+        cd.fillStyle = '#18191e'; cd.fillRect(x + 2, y + 2, cs - 4, 6);
+      } else { // monochrome B&W Reckless fly-poster wall (zero copyrighted art, B&W Reckless brand)
+        cd.fillStyle = '#202128'; cd.fillRect(x, y, cs, cs);
+        for (let p = 0; p < 3; p++) {
+          const px = x + 4 + p * 19, py = y + 12 + ((p % 2) * 6);
+          const inv = (i + p) % 2 === 0;
+          cd.fillStyle = inv ? '#eaeaea' : '#111114'; cd.fillRect(px, py, 17, 26);
+          cd.strokeStyle = inv ? '#111' : '#eaeaea'; cd.lineWidth = 1.2; cd.strokeRect(px + 1, py + 1, 15, 24);
+          cd.fillStyle = inv ? '#111' : '#eaeaea';
+          cd.fillRect(px + 3, py + 4, 11, 3);
+          cd.fillRect(px + 5, py + 10, 7, 7);
+          cd.fillRect(px + 3, py + 20, 11, 2);
+          ce.fillStyle = inv ? 'rgba(220,220,225,0.14)' : 'rgba(180,180,190,0.06)';
+          ce.fillRect(px, py, 17, 26);
+        }
+      }
       continue;
     }
-    cd.fillStyle = 'rgba(0,0,0,0.06)'; cd.fillRect(x, y + cs - 6, cs, 6); // floor band
-    cd.fillStyle = 'rgba(255,255,255,0.35)'; cd.fillRect(x + cs * 0.27, y + cs * 0.74, cs * 0.46, 4); // stone sill
-    const wx = x + cs * 0.3, wy = y + cs * 0.22, ww = cs * 0.4, wh = cs * 0.5;
-    cd.fillStyle = '#5a5e6a'; cd.fillRect(wx - 3, wy - 3, ww + 6, wh + 6);
-    cd.fillStyle = '#2d3240'; cd.fillRect(wx, wy, ww, wh);
+    // cornice / floor ledge shadow
+    cd.fillStyle = 'rgba(0,0,0,0.22)'; cd.fillRect(x, y + cs - 6, cs, 6);
+    cd.fillStyle = 'rgba(210,205,198,0.28)'; cd.fillRect(x + cs * 0.25, y + cs * 0.74, cs * 0.5, 4); // stone sill
+    const wx = x + cs * 0.28, wy = y + cs * 0.2, ww = cs * 0.44, wh = cs * 0.52;
+    cd.fillStyle = '#2a2d36'; cd.fillRect(wx - 3, wy - 3, ww + 6, wh + 6);
+    cd.fillStyle = '#121622'; cd.fillRect(wx, wy, ww, wh);
     const lit = R();
-    if (lit < 0.38) {
-      const warm = R() < 0.75; const g = ce.createLinearGradient(0, wy, 0, wy + wh);
-      g.addColorStop(0, warm ? '#ffcf7a' : '#b9d4ff'); g.addColorStop(1, warm ? '#c9822f' : '#5d7bd6');
-      ce.fillStyle = g; ce.globalAlpha = 0.55 + 0.45 * R(); ce.fillRect(wx, wy, ww, wh); ce.globalAlpha = 1;
-      cd.fillStyle = warm ? '#f6d9a0' : '#cfe0ff'; cd.fillRect(wx, wy, ww, wh);
-    } else if (lit < 0.46) { ce.fillStyle = 'rgba(255,60,140,0.6)'; ce.fillRect(wx, wy, ww, wh); }
-    cd.fillStyle = '#5a5e6a'; cd.fillRect(wx + ww / 2 - 2, wy, 4, wh);
+    if (lit < 0.34) {
+      const warm = R() < 0.76; const g = ce.createLinearGradient(0, wy, 0, wy + wh);
+      g.addColorStop(0, warm ? '#ffca6b' : '#b2d0ff'); g.addColorStop(1, warm ? '#b8681f' : '#4d6dc8');
+      ce.fillStyle = g; ce.globalAlpha = 0.5 + 0.45 * R(); ce.fillRect(wx, wy, ww, wh); ce.globalAlpha = 1;
+      cd.fillStyle = warm ? '#e8c280' : '#b5cce8'; cd.fillRect(wx, wy, ww, wh);
+      // occasional half-drawn blind
+      if (R() < 0.4) { cd.fillStyle = 'rgba(18,20,28,0.55)'; cd.fillRect(wx, wy, ww, wh * 0.38); ce.fillStyle = 'rgba(0,0,0,0.55)'; ce.fillRect(wx, wy, ww, wh * 0.38); }
+    } else if (lit < 0.42) {
+      ce.fillStyle = 'rgba(255,40,115,0.55)'; ce.fillRect(wx, wy, ww, wh);
+    }
+    // sash muntins
+    cd.fillStyle = '#232630'; cd.fillRect(wx + ww / 2 - 1.5, wy, 3, wh); cd.fillRect(wx, wy + wh * 0.46, ww, 2.5);
   }
   d.update(); e.update();
   for (const t of [d, e]) { t.wrapU = t.wrapV = Texture.WRAP_ADDRESSMODE; t.anisotropicFilteringLevel = 4; }
   return { d, e };
 }
-function radialTex(scene, name, inner, outer = 'rgba(0,0,0,0)') {
+function radialTex(scene, name, inner, outer = 'rgba(0,0,0,0)', mid = null) {
   const t = new DynamicTexture(name, 128, scene, true); const c = t.getContext();
-  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, inner); g.addColorStop(1, outer);
+  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, inner);
+  if (mid) g.addColorStop(0.42, mid);
+  g.addColorStop(1, outer);
   c.fillStyle = g; c.fillRect(0, 0, 128, 128); t.hasAlpha = true; t.update(); return t;
 }
 export function beamTex(scene) {
@@ -200,17 +248,20 @@ export async function buildCity(scene, { low = false, lite = false } = {}) {
 
   // ---------- roads: textured asphalt, raised kerbed pavements, UK markings, crossings, street furniture ----------
   const mkTex = (name, N, draw, rep) => { const t = new DynamicTexture(name, N, scene, true); const g = t.getContext(); draw(g, N); t.update(); t.wrapU = t.wrapV = Texture.WRAP_ADDRESSMODE; t.anisotropicFilteringLevel = 8; return t; };
-  const asphT = mkTex('asphT', 512, (g, N) => { const r = rng(5); g.fillStyle = '#c4c4c8'; g.fillRect(0, 0, N, N);
-    for (let i = 0; i < 16000; i++) { const v = 160 + r() * 95 | 0; g.fillStyle = `rgba(${v},${v},${v + 4},${0.2 + r() * 0.4})`; const s = 1 + r() * 1.6; g.fillRect(r() * N, r() * N, s, s); }
-    for (let i = 0; i < 3; i++) { const x = r() * N, y = r() * N, rr = 40 + r() * 90; const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(120,120,128,0.18)'); gr.addColorStop(1, 'rgba(120,120,128,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); } // worn patches
-    g.strokeStyle = 'rgba(60,60,66,0.35)'; g.lineWidth = 1.2; for (let i = 0; i < 6; i++) { g.beginPath(); let x = r() * N, y = r() * N; g.moveTo(x, y); for (let k = 0; k < 8; k++) { x += (r() - 0.5) * 50; y += (r() - 0.5) * 50; g.lineTo(x, y); } g.stroke(); } });
-  const paveT = mkTex('paveT', 512, (g, N) => { const r = rng(9); g.fillStyle = '#d4d0ca'; g.fillRect(0, 0, N, N); const n = 5, s = N / n;
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const v = 190 + r() * 40 | 0; g.fillStyle = `rgb(${v},${v - 3},${v - 8})`; g.fillRect(i * s + 2, j * s + 2, s - 4, s - 4);
-      for (let k = 0; k < 60; k++) { const w = 120 + r() * 80 | 0; g.fillStyle = `rgba(${w},${w},${w},0.25)`; g.fillRect(i * s + r() * s, j * s + r() * s, 2, 2); } }
-    g.fillStyle = 'rgba(70,68,64,0.6)'; for (let i = 0; i <= n; i++) { g.fillRect(i * s - 1.5, 0, 3, N); g.fillRect(0, i * s - 1.5, N, 3); } });
-  const roadM = new StandardMaterial('roads', scene); roadM.diffuseTexture = asphT; roadM.specularColor = new Color3(0.34, 0.35, 0.42); roadM.specularPower = 64; roadM.backFaceCulling = false; // damp Belfast tarmac sheen
-  const paveM = new StandardMaterial('pavement', scene); paveM.diffuseTexture = paveT; paveM.specularColor = new Color3(0.12, 0.12, 0.14); paveM.specularPower = 32; paveM.backFaceCulling = false;
-  { const gT = paveT.clone(); gT.uScale = 2200 / 3; gT.vScale = 3560 / 3; gT.anisotropicFilteringLevel = 8; gm.diffuseTexture = gT; gm.diffuseColor = hex('#7a7875'); gm.specularColor = new Color3(0.1, 0.1, 0.12); gm.specularPower = 32; } // the city floor is paving (forecourts, yards, plazas), not a dark void
+  const asphT = mkTex('asphT', 512, (g, N) => { const r = rng(5); g.fillStyle = '#787b86'; g.fillRect(0, 0, N, N);
+    for (let i = 0; i < 18000; i++) { const v = 80 + r() * 95 | 0; g.fillStyle = `rgba(${v},${v + 2},${v + 8},${0.22 + r() * 0.38})`; const sz = 1 + r() * 1.6; g.fillRect(r() * N, r() * N, sz, sz); }
+    // Rain puddle dark-sheen patches
+    for (let i = 0; i < 7; i++) { const x = r() * N, y = r() * N, rr = 38 + r() * 88; const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(22,26,38,0.52)'); gr.addColorStop(0.65, 'rgba(36,40,54,0.22)'); gr.addColorStop(1, 'rgba(40,44,58,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+    g.strokeStyle = 'rgba(18,20,28,0.48)'; g.lineWidth = 1.4; for (let i = 0; i < 8; i++) { g.beginPath(); let x = r() * N, y = r() * N; g.moveTo(x, y); for (let k = 0; k < 8; k++) { x += (r() - 0.5) * 55; y += (r() - 0.5) * 55; g.lineTo(x, y); } g.stroke(); } });
+  const paveT = mkTex('paveT', 512, (g, N) => { const r = rng(9); g.fillStyle = '#6c6e76'; g.fillRect(0, 0, N, N); const n = 5, sz = N / n;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const v = 104 + r() * 42 | 0; g.fillStyle = `rgb(${v},${v + 1},${v + 5})`; g.fillRect(i * sz + 2, j * sz + 2, sz - 4, sz - 4);
+      for (let k = 0; k < 75; k++) { const w = 65 + r() * 70 | 0; g.fillStyle = `rgba(${w},${w},${w + 6},0.28)`; g.fillRect(i * sz + r() * sz, j * sz + r() * sz, 2, 2); } }
+    // Damp puddle blotches on flagstones
+    for (let i = 0; i < 4; i++) { const x = r() * N, y = r() * N, rr = 45 + r() * 70; const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(20,24,34,0.38)'); gr.addColorStop(1, 'rgba(20,24,34,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+    g.fillStyle = 'rgba(26,28,34,0.72)'; for (let i = 0; i <= n; i++) { g.fillRect(i * sz - 1.8, 0, 3.6, N); g.fillRect(0, i * sz - 1.8, N, 3.6); } });
+  const roadM = new StandardMaterial('roads', scene); roadM.diffuseTexture = asphT; roadM.specularColor = new Color3(0.72, 0.78, 0.92); roadM.specularPower = 96; roadM.backFaceCulling = false; // rain-slicked wet Belfast tarmac sheen
+  const paveM = new StandardMaterial('pavement', scene); paveM.diffuseTexture = paveT; paveM.specularColor = new Color3(0.32, 0.35, 0.44); paveM.specularPower = 48; paveM.backFaceCulling = false;
+  { const gT = paveT.clone(); gT.uScale = 2200 / 3; gT.vScale = 3560 / 3; gT.anisotropicFilteringLevel = 8; gm.diffuseTexture = gT; gm.diffuseColor = hex('#484a54'); gm.specularColor = new Color3(0.2, 0.22, 0.28); gm.specularPower = 40; } // the city floor is paving (forecourts, yards, plazas), not a dark void
   const markM = new StandardMaterial('markings', scene); markM.specularColor = new Color3(0.2, 0.2, 0.2); markM.emissiveColor = new Color3(0.08, 0.08, 0.08); markM.backFaceCulling = false;
   const cobT = mkTex('cobT', 512, (g, N) => { const r = rng(13); g.fillStyle = '#4a4744'; g.fillRect(0, 0, N, N); const rows = 16, h = N / rows;
     for (let j = 0; j < rows; j++) { let x = (j % 2) * h * 0.6 - h; while (x < N) { const w = h * (1.1 + r() * 0.7), v = 120 + r() * 70 | 0; g.fillStyle = `rgb(${v},${v - 4},${v - 10})`;
@@ -253,7 +304,7 @@ export async function buildCity(scene, { low = false, lite = false } = {}) {
     for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; const x = p[0] + Math.cos(a) * r, z = p[1] + Math.sin(a) * r; B.p.push(x, y, z); B.c.push(col.r, col.g, col.b, 1); B.u.push(x / uvs, z / uvs); }
     for (let k = 0; k < 12; k++) B.i.push(base, base + 1 + ((k + 1) % 12), base + 1 + k); };
   const wallB = (B, a, b, y0, y1, col) => { const base = B.p.length / 3; B.p.push(a[0], y0, a[1], b[0], y0, b[1], b[0], y1, b[1], a[0], y1, a[1]); for (let k = 0; k < 4; k++) { B.c.push(col.r, col.g, col.b, 1); B.u.push(0, 0); } B.i.push(base, base + 1, base + 2, base, base + 2, base + 3); };
-  const ASPH = hex('#4a4d57'), PAVE = hex('#8d8b88'), FOOT = hex('#9a958d'), KERB = hex('#b9b6b0'), KERBF = hex('#6e6c6a'), LINE = hex('#f0eee6'), YEL = hex('#f2c230');
+  const ASPH = hex('#252832'), PAVE = hex('#52545d'), FOOT = hex('#585a64'), KERB = hex('#7c7f88'), KERBF = hex('#44464e'), LINE = hex('#d8d6ce'), YEL = hex('#d8aa28');
   const YR = -0.085, YP = 0.0, YM = -0.072; // carriageway sits 8.5 cm below the kerbed pavement
   const lamps = [];
   const roadsOut = [];
@@ -422,9 +473,9 @@ export async function buildCity(scene, { low = false, lite = false } = {}) {
     }
   }
   const mkHead = (nm, col) => { const m = new StandardMaterial(nm, scene); m.emissiveColor = hex(col); m.disableLighting = true; return toMesh(nm, xf(box(0.6, 0.12, 0.3), { t: [1.15, 7.3, 0] }), scene, m); };
-  const mkPool = (nm, rgba, em) => { const m = new StandardMaterial(nm, scene); m.diffuseTexture = radialTex(scene, nm + 'T', rgba); m.useAlphaFromDiffuseTexture = true; m.emissiveColor = hex(em); m.disableLighting = true; m.alphaMode = 1; return toMesh(nm, xf(plane(16, 16), { r: [Math.PI / 2, 0, 0], t: [1.1, 0.09, 0] }), scene, m); };
-  const groups = [{ led: 1, head: mkHead('lampHeadLED', '#eef3ff'), pool: mkPool('poolLED', 'rgba(220,230,255,0.24)', '#9aa6c2') },
-                  { led: 0, head: mkHead('lampHead', '#ffb35a'), pool: mkPool('pool', 'rgba(255,170,80,0.3)', '#c97a3a') }];
+  const mkPool = (nm, rgba, mid, em) => { const m = new StandardMaterial(nm, scene); m.diffuseTexture = radialTex(scene, nm + 'T', rgba, 'rgba(0,0,0,0)', mid); m.useAlphaFromDiffuseTexture = true; m.emissiveColor = hex(em); m.disableLighting = true; m.alphaMode = 1; return toMesh(nm, xf(plane(18, 18), { r: [Math.PI / 2, 0, 0], t: [1.1, 0.09, 0] }), scene, m); };
+  const groups = [{ led: 1, head: mkHead('lampHeadLED', '#eef5ff'), pool: mkPool('poolLED', 'rgba(210,228,255,0.42)', 'rgba(150,185,245,0.14)', '#9bb8f0') },
+                  { led: 0, head: mkHead('lampHead', '#ffaa44'), pool: mkPool('pool', 'rgba(255,155,52,0.48)', 'rgba(230,115,28,0.16)', '#e88530') }];
   clean(lamps, 0.5); // real DfI points can fall in the road or inside a footprint (OSM vs survey offsets)
   const mats = [];
   const mtx = ([x, z, a, mh = 7.5]) => Matrix.Compose(new Vector3(1, mh / 7.5, 1), Quaternion.FromEulerAngles(0, -a, 0), new Vector3(x, 0, z));

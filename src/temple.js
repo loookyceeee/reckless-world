@@ -116,12 +116,24 @@ export function buildTempleExterior(scene, building, grid) {
   runRail(-gx, -gz - 2, -1.8, -gz - 2); runRail(1.8, -gz - 2, gx, -gz - 2); runRail(side * gx, -gz - 2, side * gx, gz);
   S.push(color(xf(box(2 * gx, 0.12, 2 * gz + 2), { t: [0, 0.06, -1] }), hex('#3f4a3a')));
   S.push(color(xf(box(3.4, 0.14, gz - hz + 2.2), { t: [0, 0.08, -hz - (gz - hz + 2.2) / 2] }), hex('#8a8178')));
-  const stoneM = mat(scene, 'templeExtStone', { s: new Color3(0.1, 0.1, 0.1) });
+  const stoneM = mat(scene, 'templeExtStone', { s: new Color3(0.22, 0.22, 0.26) });
+  stoneM.specularPower = 36;
+  const extTex = new DynamicTexture('templeExtBrick', 256, scene, true);
+  { const g = extTex.getContext(), rr = rng(19); g.fillStyle = '#c8c0b8'; g.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 8) { const off = ((y / 8) | 0) % 2 ? 12 : 0; for (let x = -12; x < 256; x += 24) { const v = 165 + ((rr() * 55) | 0); g.fillStyle = `rgb(${v},${v - 8},${v - 14})`; g.fillRect(x + off + 1, y + 1, 22, 6); } }
+    for (let k = 0; k < 28; k++) { g.fillStyle = `rgba(20,18,22,${(0.08 + rr() * 0.14).toFixed(2)})`; g.fillRect(rr() * 256, rr() * 180, 4 + rr() * 14, 40 + rr() * 120); }
+    extTex.update(); extTex.wrapU = extTex.wrapV = Texture.WRAP_ADDRESSMODE; extTex.uScale = extTex.vScale = 6; }
+  stoneM.diffuseTexture = extTex;
   const stone = toMesh('templeExtStone', merge([...S, ...D]), scene, stoneM); stone.parent = root;
   const railM = mat(scene, 'rail', { d: IRON, s: new Color3(0.4, 0.4, 0.4) }); const railMesh = toMesh('templeRail', merge(rail), scene, railM); railMesh.parent = root;
   const glowM = mat(scene, 'templeGlow', { d: new Color3(0, 0, 0), e: hex('#ff3d6e'), unlit: true, two: true });
   const glass = toMesh('templeGlass', merge(G), scene, glowM); glass.parent = root;
-  const light = new PointLight('templeRed', new Vector3(0, 6, -hz - 9), scene); light.parent = root; light.diffuse = hex('#ff3060'); light.range = 34; light.intensity = 0.5; light.specular = new Color3(0.2, 0.05, 0.1);
+  const light = new PointLight('templeRed', new Vector3(0, 6, -hz - 9), scene); light.parent = root; light.diffuse = hex('#ff2454'); light.range = 42; light.intensity = 0.85; light.specular = new Color3(0.55, 0.15, 0.25);
+  // Glowing crimson doorway spill onto the wet forecourt
+  const spillT = new DynamicTexture('templeSpillT', 128, scene, true);
+  { const g = spillT.getContext(), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,36,84,0.58)'); gr.addColorStop(0.45, 'rgba(255,20,64,0.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); spillT.hasAlpha = true; spillT.update(); }
+  const spillM = new StandardMaterial('templeSpillM', scene); spillM.diffuseTexture = spillT; spillM.useAlphaFromDiffuseTexture = true; spillM.emissiveColor = hex('#ff2454'); spillM.disableLighting = true; spillM.alphaMode = 1;
+  const spill = toMesh('templeSpill', xf(plane(14, 14), { r: [Math.PI / 2, 0, 0], t: [0, 0.16, -hz - 5.5] }), scene, spillM); spill.parent = root; spill.isPickable = false;
   // collisions: actual OSM footprint
   const toWorld = (x, z) => { const c = Math.cos(yaw), s = Math.sin(yaw); return { x: cx + x * c + z * s, z: cz - x * s + z * c }; };
   grid.addPoly(pts, 30.5); // 30.5 marks Temple walls (posters skip them)

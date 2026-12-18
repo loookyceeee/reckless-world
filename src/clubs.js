@@ -272,6 +272,7 @@ export function buildClub(scene, id, { index = 0, low = false, posters = [], ven
   let scrT = null; if (id === 'thompsons') { scrT = new DynamicTexture(id + '-screen', { width: 320, height: 128 }, scene, true); um('screen', scrT); }
   // merge static geometry per material
   const meshes = {};
+  if (mats.floor) { mats.floor.specularColor = new Color3(0.58, 0.62, 0.72); mats.floor.specularPower = 72; }
   for (const [k, list] of Object.entries(K.G)) { if (!mats[k]) mats[k] = mat(scene, id + '-' + k); const me = toMesh(id + '-' + k, merge(list), scene, mats[k]); me.parent = root; me.isPickable = false; meshes[k] = me; }
   if (meshes.ball) meshes.ball.setPivotPoint(new Vector3(...S.ball));
   // posters: two real Reckless event posters either side of the door (inside face)
@@ -325,7 +326,8 @@ export function buildClub(scene, id, { index = 0, low = false, posters = [], ven
 export function setClubMode(T, scene, mode) {
   T.mode = mode; const day = mode === 'day', S = T.S;
   T.beams.forEach(b => b.m.setEnabled(!day)); T.lasers.forEach(l => l.m.setEnabled(!day)); T.hazes.forEach(h => h.setEnabled(!day)); T.wash.setEnabled(!day);
-  T.lights.hemi.intensity = day ? 1.1 : S.rig.hemi; T.lights.wash.setEnabled(!day); T.lights.front.setEnabled(!day);
+  T.lights.hemi.intensity = day ? 1.1 : S.rig.hemi * 0.58; T.lights.wash.setEnabled(!day); T.lights.front.setEnabled(!day);
+  if (!day) { scene.fogDensity = 0.022; }
   scene.clearColor = new Color4(0.01, 0.005, 0.02, 1);
   scene.fogMode = Scene.FOGMODE_EXP2; scene.fogDensity = day ? 0.006 : S.rig.fog[0]; scene.fogColor = day ? new Color3(0.3, 0.3, 0.3) : hex(S.rig.fog[1]);
 }
@@ -357,7 +359,7 @@ export function updateClub(T, t, dt, CV) {
   const wc = hex(S.rig.washCol); T.wash.material.emissiveColor.set(wc.r * (0.35 + 0.3 * kick), wc.g * (0.35 + 0.3 * kick), wc.b * (0.35 + 0.3 * kick));
   T.beams.forEach(b => { const s = t * 0.9 + b.i * 0.8; b.m.rotation.x = 0.9 + Math.sin(s) * 0.4; b.m.rotation.z = Math.sin(s * 0.7 + b.i) * 0.7; b.m.visibility = (Math.floor(beat / 4 + b.i) % 3 ? 0.75 : 0.3) + 0.25 * kick; });
   T.lasers.forEach(l => { const n = T.lasers.length, a = (l.i / Math.max(1, n - 1) - 0.5) * 1.4; const sweep = Math.sin(t * 0.8) * 0.5; l.m.rotation.y = Math.PI + a + sweep; l.m.rotation.x = -0.08 - 0.12 * Math.sin(t * 0.5 + l.i); l.m.visibility = Math.floor(beat / 2) % 4 === 3 ? 0 : 0.9; });
-  T.lights.wash.intensity = 0.6 + 0.8 * kick + strobe; T.lights.front.intensity = 0.8 + 0.35 * kick; T.lights.hemi.intensity = S.rig.hemi + strobe * 0.8;
+  T.lights.wash.intensity = 0.85 + 1.05 * kick + strobe; T.lights.front.intensity = 0.65 + 0.4 * kick; T.lights.hemi.intensity = S.rig.hemi * 0.58 + strobe * 0.85;
   T.hazes.forEach((h, k) => { h.position.x = Math.sin(t * 0.07 + k) * 2; });
   if (T.meshes.ball) T.meshes.ball.rotation.y = t * 0.8;
   if (T.scrT && (T._scr = (T._scr || 0) + dt) > 0.08) { T._scr = 0; const c = T.scrT.getContext(), w = 320, h = 128; c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
