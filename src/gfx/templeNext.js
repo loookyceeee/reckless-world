@@ -308,7 +308,11 @@ export function updateNext(T, scene, t, dt) {
     const cp = T.cam ? T.cam.position : null, rp = T.root.position, FAR2 = (T.crowdFar || 13) ** 2; const cmax = T.crowdMax || 1e9;
     T.crowd.forEach((c, ci) => { if (ci >= cmax) return; const pose = Math.floor(beat * 2 + c.ph) % T.CV.poses; const it = T.CV.list[c.v * T.CV.poses + pose];
       const b = Math.max(0, Math.sin((beat + c.ph) * Math.PI)); const sway = Math.sin(beat * 0.5 * Math.PI + c.ph) * 0.12;
-      Quaternion.FromEulerAnglesToRef(0, c.yaw + sway * 0.5, 0, q4); s4.set(c.s, c.s, c.s); v4.set(c.x, (c.y || 0) + b * (c.dj ? 0.03 : 0.06), c.z); Matrix.ComposeToRef(s4, q4, v4, m4);
+      const nod = c.dj ? Math.sin(beat * Math.PI * 2 + c.ph) * 0.09 : Math.sin(beat * Math.PI * 2 + c.ph * 2.1) * 0.065;
+    const roll = c.dj ? Math.sin(beat * Math.PI + c.ph) * 0.07 : sway * 0.35;
+    Quaternion.FromEulerAnglesToRef(nod, c.yaw + sway * (c.dj ? 0.8 : 0.55), roll, q4);
+    const sy = c.s * (1 + (b - 0.5) * (c.dj ? 0.03 : 0.045));
+    s4.set(c.s, sy, c.s); v4.set(c.x, (c.y || 0) + b * (c.dj ? 0.04 : 0.075), c.z); Matrix.ComposeToRef(s4, q4, v4, m4);
       const far = it.farReady && cp && ((c.x + rp.x - cp.x) ** 2 + (c.z + rp.z - cp.z) ** 2) > FAR2;
       if (far) { m4.copyToArray(it.far._buf, it.fn * 16); it.fn++; } else { m4.copyToArray(it.body._buf, it.n * 16); it.n++; }
       if (it.head) { m4.copyToArray(it.head._buf, (it.hn2 = (it.hn2 || 0)) * 16); it.hn2++; } });

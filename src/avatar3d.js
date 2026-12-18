@@ -62,7 +62,8 @@ export async function loadAvatar3D(scene, { name = 'player', base = import.meta.
   // keep the loader's winding (glTF is right-handed): new materials must copy sideOrientation or every shell renders inside-out
   const SO = (res.meshes.find(m => m.material) || {}).material?.sideOrientation;
   const set = (n, m) => (byName[n] || []).forEach(x => { if (SO != null) m.sideOrientation = SO; x.material = m; });
-  const curlM = mat('curls', HAIR, { rough: 0.7 }); curlM.diffuseColor = Color3.FromHexString('#1a1412'); curlM.specularColor = new Color3(0.12, 0.1, 0.09); curlM.specularPower = 18; curlM.emissiveColor = new Color3(0.03, 0.025, 0.022);
+  const curlM = mat('curls', HAIR, { rough: 0.58 }); curlM.diffuseColor = Color3.FromHexString('#181312'); curlM.specularColor = new Color3(0.24, 0.21, 0.2); curlM.specularPower = 26; curlM.emissiveColor = new Color3(0.035, 0.03, 0.028);
+  if (!FEM) { hairM.specularColor.set(0.16, 0.15, 0.15); hairM.specularPower = 22; }
   const studM = mat('stud', Color3.FromHexString('#d8dce4'), { rough: 0.1 }); studM.specularColor = new Color3(1, 1, 1); studM.specularPower = 64; studM.emissiveColor = new Color3(0.35, 0.36, 0.4);
   if (FEM) { // audit P1-8: hair cap read as a flat helmet -> lighter shell with a soft sheen; curls get a highlight so the bun/strands separate
     hairM.diffuseColor.set(0.36, 0.34, 0.33); hairM.specularColor.set(0.26, 0.24, 0.22); hairM.specularPower = 18; hairM.emissiveColor.set(0.3, 0.29, 0.28);
@@ -154,9 +155,69 @@ export async function loadAvatar3D(scene, { name = 'player', base = import.meta.
     if (!av.noCover) coverBody(worn);
     av.armOff = (up && ARM_OFF[mk(up)]) || 0;
   };
+  // Procedural secondary skeletal motion (subtle breathing, beat-synced head-nod & torso groove)
+  const boneByName = (re) => res.transformNodes.find(t => re.test(t.name));
+  const bHead = boneByName(/^head$/i) || boneByName(/head/i);
+  const bSpine = boneByName(/^spine_02$/i) || boneByName(/^spine2$/i) || boneByName(/spine/i);
+  const animState = { t: 0, speed: 0, dancing: false, air: false, sitting: false };
+  const qTmp = new Quaternion();
+  scene.onAfterAnimationsObservable.add(() => {
+    if (!root.isEnabled()) return;
+    const t = animState.t;
+    if (bHead && bHead.rotationQuaternion && !animState.air) {
+      if (animState.dancing) {
+        const beat = (t * 132 / 60) * Math.PI * 2;
+        const nod = Math.sin(beat) * 0.14 + Math.sin(beat * 0.5) * 0.05;
+        const tilt = Math.sin(beat * 0.5 + 0.6) * 0.08;
+        Quaternion.FromEulerAnglesToRef(nod, 0, tilt, qTmp);
+        bHead.rotationQuaternion = bHead.rotationQuaternion.multiply(qTmp);
+      } else if (animState.speed < 0.2 && !animState.sitting) {
+        const nod = Math.sin(t * 1.45) * 0.025;
+        const yaw = Math.sin(t * 0.55) * 0.055;
+        Quaternion.FromEulerAnglesToRef(nod, yaw, 0, qTmp);
+        bHead.rotationQuaternion = bHead.rotationQuaternion.multiply(qTmp);
+      }
+    }
+    if (bSpine && bSpine.rotationQuaternion && !animState.air) {
+      if (animState.dancing) {
+        const beat = (t * 132 / 60) * Math.PI * 2;
+        const bounce = Math.sin(beat) * 0.065;
+        const twist = Math.sin(beat * 0.5) * 0.09;
+        Quaternion.FromEulerAnglesToRef(bounce, twist, Math.cos(beat * 0.5) * 0.05, qTmp);
+        bSpine.rotationQuaternion = bSpine.rotationQuaternion.multiply(qTmp);
+      } else if (animState.speed < 0.2 && !animState.sitting) {
+        const breath = Math.sin(t * 1.6) * 0.018;
+        Quaternion.FromEulerAnglesToRef(breath, 0, 0, qTmp);
+        bSpine.rotationQuaternion = bSpine.rotationQuaternion.multiply(qTmp);
+      }
+    }
+  });
+  // Clean Mixamo drop-in hook: retargets external Mixamo glTF/GLB animation clips onto this avatar's bones by name
+  av.loadMixamoPack = async (url) => {
+    const ext = await SceneLoader.ImportMeshAsync('', '', url, scene, null, '.glb');
+    const byLow = new Map(res.transformNodes.map(t => [t.name.toLowerCase().replace(/^mixamorig:?/, ''), t]));
+    let applied = 0;
+    for (const g of ext.animationGroups || []) {
+      const key = g.name.toLowerCase().replace(/[^a-z]/g, '');
+      const slot = ['idle', 'walk', 'jog', 'sprint', 'dance', 'sit', 'jumploop'].find(k => key.includes(k));
+      if (!slot) continue;
+      const targetName = slot === 'jumploop' ? 'jumpLoop' : slot;
+      const cloned = g.clone(name + '-mix-' + targetName, (oldTarget) => {
+        const nm = (oldTarget && oldTarget.name || '').toLowerCase().replace(/^mixamorig:?/, '');
+        return byLow.get(nm) || oldTarget;
+      });
+      if (AG[targetName]) { AG[targetName].stop(); AG[targetName].dispose(); }
+      AG[targetName] = cloned; cloned.start(true); cloned.setWeightForAllAnimatables(w[targetName] || 0);
+      applied++;
+    }
+    for (const m of ext.meshes || []) try { m.dispose(false, true); } catch {}
+    for (const g of ext.animationGroups || []) try { g.dispose(); } catch {}
+    return applied;
+  };
   // speed (m/s) -> gait weights; playback rate matched to stride so feet don't skate
   const GAIT = [['idle', 0], ['walk', 1.6], ['jog', 3.2], ['sprint', 6.0]];
   av.animate = (dt, { speed = 0, dancing = false, air = false, sitting = false } = {}) => {
+    animState.t += dt; animState.speed = speed; animState.dancing = !!dancing; animState.air = !!air; animState.sitting = !!sitting;
     const tgt = { idle: 0, walk: 0, jog: 0, sprint: 0, dance: 0, jumpLoop: 0, sit: 0 };
     if (sitting && AG.sit) tgt.sit = 1;
     else if (air && AG.jumpLoop) tgt.jumpLoop = 1;
